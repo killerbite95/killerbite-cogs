@@ -610,3 +610,1971 @@ msgstr ""
 #: i18n_strings.py:146
 msgid "Set the timezone for interpreting scrim times."
 msgstr ""
+
+msgid "Previous"
+msgstr ""
+
+msgid "Next"
+msgstr ""
+
+msgid "Accounts"
+msgstr ""
+
+msgid "Player identity"
+msgstr ""
+
+msgid "Aliases"
+msgstr ""
+
+msgid "Name history (most recent)"
+msgstr ""
+
+msgid "Add account"
+msgstr ""
+
+msgid "Change Riot ID"
+msgstr ""
+
+msgid "Add alias"
+msgstr ""
+
+msgid "Remove alias"
+msgstr ""
+
+msgid "Select an account"
+msgstr ""
+
+msgid "Set primary"
+msgstr ""
+
+msgid "Retire account"
+msgstr ""
+
+msgid "Full history"
+msgstr ""
+
+msgid "This panel belongs to another player."
+msgstr ""
+
+msgid "Identity updated."
+msgstr ""
+
+msgid "Select an account first."
+msgstr ""
+
+msgid "Accounts page {page} · Names are player-declared, not verified"
+msgstr ""
+
+msgid "Riot ID"
+msgstr ""
+
+msgid "Alias"
+msgstr ""
+
+msgid "This panel is no longer available. Open a new one."
+msgstr ""
+
+msgid "Primary"
+msgstr ""
+
+msgid "Alternative"
+msgstr ""
+
+msgid "Account name history · {page}"
+msgstr ""
+
+msgid "That Riot ID or alias is already registered. Contact staff if needed."
+msgstr ""
+
+msgid "Could not update your identity. Please try again or contact staff."
+msgstr ""
+
+msgid "Could not load your profile. Please try again."
+msgstr ""
+
+msgid "✅ Scrim matched, but I could not create a private thread. Please contact the staff."
+msgstr ""
+
+msgid "Account updated; its previous name was retained."
+msgstr ""
+
+msgid "Primary account updated."
+msgstr ""
+
+msgid "Account retired."
+msgstr ""
+
+msgid "Alias added."
+msgstr ""
+
+msgid "Alias removed."
+msgstr ""
+
+msgid "Your identity"
+msgstr ""
+
+msgid "Account name history"
+msgstr ""
+
+msgid "Only the participants or the staff can cancel this scrim."
+msgstr ""
+
+msgid "Use an identity subcommand to manage your accounts."
+msgstr ""
+
+msgid "Use the slash command to open the private identity panel."
+msgstr ""
+
+msgid "No private scrim thread is available. Contact staff before uploading a screenshot."
+msgstr ""
+
+msgid "Enter a valid Riot ID in the form Name#Tag."
+msgstr ""
+
+msgid "That Riot ID is already registered in this server. Contact staff if this is incorrect."
+msgstr ""
+
+msgid "Account added (ID: {id})."
+msgstr ""
+
+msgid "Account not found or Riot ID invalid."
+msgstr ""
+
+msgid "Account not found."
+msgstr ""
+
+msgid "Account not found"
+msgstr ""
+
+msgid "Alias is invalid or already exists."
+msgstr ""
+
+msgid "Alias not found."
+msgstr ""
+
+msgid "Alias not found"
+msgstr ""
+
+msgid "Invalid name"
+msgstr ""
+
+msgid "Riot ID must contain a name and a tag separated by #"
+msgstr ""
+
+msgid "Only the captain can manage this team."
+msgstr ""
+
+msgid "You are no longer the captain of this team."
+msgstr ""
+
+msgid "Manage your declared League of Legends identities."
+msgstr ""
+
+msgid "Add a Riot ID to your profile."
+msgstr ""
+
+msgid "Open your private identity panel."
+msgstr ""
+
+msgid "Update an account's Riot ID without changing its identity."
+msgstr ""
+
+msgid "Choose your primary account."
+msgstr ""
+
+msgid "Retire an account while preserving its historical names."
+msgstr ""
+
+msgid "Add a declared alias."
+msgstr ""
+
+msgid "Remove a declared alias."
+msgstr ""
+
+msgid "Show your declared accounts and aliases."
+msgstr ""
+
+msgid "**Scrims**\n`{create}` — publish a scrim.\n`{list}` — see the open scrims.\n`{info}` — details of one scrim.\n`{join}` / `{leave}` — sign up (with your role) or leave the opponent side.\n`{close}` — close it with a score.\n`{cancel}` — cancel it.\n`{photo}` — attach a screenshot of a game.\n`{team}` — manage teams.\n`{identity}` — manage player identity."
+msgstr ""
+
+msgid "Accept training"
+msgstr ""
+
+msgid "Save player"
+msgstr ""
+
+msgid "Start game"
+msgstr ""
+
+msgid "Edit lineup"
+msgstr ""
+
+msgid "Record result"
+msgstr ""
+
+msgid "Play another"
+msgstr ""
+
+msgid "Accept another"
+msgstr ""
+
+msgid "Decline"
+msgstr ""
+
+msgid "Record training result"
+msgstr ""
+
+msgid "Winning side (A or B)"
+msgstr ""
+
+msgid "Choose a position"
+msgstr ""
+
+msgid "Choose a player"
+msgstr ""
+
+msgid "This selection belongs to another player."
+msgstr ""
+
+msgid "Choose a player and position for your side."
+msgstr ""
+
+msgid "Choose a position and a player."
+msgstr ""
+
+msgid "Only an encounter representative can do this"
+msgstr ""
+
+msgid "Start must be in the future"
+msgstr ""
+
+msgid "Encounter not found"
+msgstr ""
+
+msgid "Invalid blue side"
+msgstr ""
+
+msgid "Invalid lineup slot"
+msgstr ""
+
+msgid "Invalid winner"
+msgstr ""
+
+msgid "Proposal must expire in the future"
+msgstr ""
+
+msgid "Invalid statistics"
+msgstr ""
+
+msgid "Training database schema is newer than this cog"
+msgstr ""
+
+msgid "Publication not found"
+msgstr ""
+
+msgid "Publication is not open"
+msgstr ""
+
+msgid "Only the author or staff can cancel this publication"
+msgstr ""
+
+msgid "A representative cannot accept their own publication"
+msgstr ""
+
+msgid "Encounter unavailable or already has a thread"
+msgstr ""
+
+msgid "Encounter is closed"
+msgstr ""
+
+msgid "Game is not being prepared"
+msgstr ""
+
+msgid "Only your own side can be edited"
+msgstr ""
+
+msgid "Both lineups must have five players"
+msgstr ""
+
+msgid "Game is not available for a result"
+msgstr ""
+
+msgid "A correction reason is required"
+msgstr ""
+
+msgid "Finish the current game first"
+msgstr ""
+
+msgid "Proposal is not active"
+msgstr ""
+
+msgid "Game not found"
+msgstr ""
+
+msgid "Lineup slot not found"
+msgstr ""
+
+msgid "Both sides must accept another game"
+msgstr ""
+
+msgid "Another game is already active"
+msgstr ""
+
+msgid "A player cannot occupy multiple slots"
+msgstr ""
+
+msgid "Only staff can correct a result"
+msgstr ""
+
+msgid "A proposal already exists"
+msgstr ""
+
+msgid "Use this in the private training thread."
+msgstr ""
+
+msgid "No game is in progress"
+msgstr ""
+
+msgid "Game is no longer current"
+msgstr ""
+
+msgid "No game is in preparation"
+msgstr ""
+
+msgid "Choose a server member"
+msgstr ""
+
+msgid "Game started."
+msgstr ""
+
+msgid "Publication channel not found"
+msgstr ""
+
+msgid "Invalid history page"
+msgstr ""
+
+msgid "A private training thread is required"
+msgstr ""
+
+msgid "Use an HTTPS image URL"
+msgstr ""
+
+msgid "Only participants or staff can add screenshots"
+msgstr ""
+
+msgid "Statistics cannot be negative"
+msgstr ""
+
+msgid "Training search published."
+msgstr ""
+
+msgid "Another game was proposed. The other side can accept or decline."
+msgstr ""
+
+msgid "Use the training subcommands in the private encounter thread."
+msgstr ""
+
+msgid "Blue side updated."
+msgstr ""
+
+msgid "Screenshot saved."
+msgstr ""
+
+msgid "Statistics saved."
+msgstr ""
+
+msgid "No active proposal"
+msgstr ""
+
+msgid "Invalid training action"
+msgstr ""
+
+msgid "Could not publish training search. Contact staff."
+msgstr ""
+
+msgid "Training #{id} · {start}"
+msgstr ""
+
+msgid "Training encounter #{id}"
+msgstr ""
+
+msgid "Representatives: {a} and {b}. Use /scrims training slot to set lineups. Each game is independent."
+msgstr ""
+
+msgid "Training matched: <#{thread}> · game #{game}."
+msgstr ""
+
+msgid "Could not update training."
+msgstr ""
+
+msgid "Could not load training."
+msgstr ""
+
+msgid "Result recorded for game #{id}."
+msgstr ""
+
+msgid "Lineup saved, but the player could not be added to the thread."
+msgstr ""
+
+msgid "Lineup updated for game #{id}."
+msgstr ""
+
+msgid "Proposal: {status}."
+msgstr ""
+
+msgid "Training thread: <#{id}>."
+msgstr ""
+
+msgid "Could not open private training thread."
+msgstr ""
+
+msgid "Prepare game #{id}."
+msgstr ""
+
+msgid "Game {number} · {status} · winner: {winner}"
+msgstr ""
+
+msgid "Blue: {side}"
+msgstr ""
+
+msgid "Screenshots: {count}"
+msgstr ""
+
+msgid "Page {page}"
+msgstr ""
+
+msgid "Game #{id}"
+msgstr ""
+
+msgid "Could not save screenshot."
+msgstr ""
+
+msgid "Training search #{id}"
+msgstr ""
+
+msgid "{side} is looking for {rival} · {time}"
+msgstr ""
+
+msgid "Both sides accepted. Prepare game #{id}."
+msgstr ""
+
+msgid "Training matched, but the private thread could not be created. Use /scrims training thread with encounter ID {id}."
+msgstr ""
+
+msgid "Training search cancelled."
+msgstr ""
+
+msgid "Publish a training search."
+msgstr ""
+
+msgid "Manage individual training games."
+msgstr ""
+
+msgid "Recover a missing private training thread."
+msgstr ""
+
+msgid "Cancel an open training publication."
+msgstr ""
+
+msgid "Set a player and position for your side's current game."
+msgstr ""
+
+msgid "Set the blue side for the game being prepared (A or B)."
+msgstr ""
+
+msgid "Prepare the next accepted training game."
+msgstr ""
+
+msgid "Start a game or manage a continuation proposal."
+msgstr ""
+
+msgid "Show individual games in this training encounter."
+msgstr ""
+
+msgid "Staff: correct the result of a training game."
+msgstr ""
+
+msgid "Record the current game's winning side (A or B)."
+msgstr ""
+
+msgid "Attach an image URL to a game in this private encounter."
+msgstr ""
+
+msgid "Record visible player statistics for a training game."
+msgstr ""
+
+msgid "Side A: {a} · Side B: {b}. Use /scrims training slot to set lineups. Each game is independent."
+msgstr ""
+
+msgid "Matched. A private thread is being prepared."
+msgstr ""
+
+msgid "A cancellation reason is required"
+msgstr ""
+
+msgid "Game cannot be cancelled"
+msgstr ""
+
+msgid "Game cancelled without a winner."
+msgstr ""
+
+msgid "Cancel the current training game without a winner."
+msgstr ""
+
+msgid "Choose your side and position"
+msgstr ""
+
+msgid "This side is reserved for a team"
+msgstr ""
+
+msgid "Player or position is already signed up"
+msgstr ""
+
+msgid "You are not signed up"
+msgstr ""
+
+msgid "You joined the training search."
+msgstr ""
+
+msgid "You left the training search."
+msgstr ""
+
+msgid "Side {side}"
+msgstr ""
+
+msgid "Statistics require a started game"
+msgstr ""
+
+msgid "Side A wins"
+msgstr ""
+
+msgid "Side B wins"
+msgstr ""
+
+msgid "Invalid representative"
+msgstr ""
+
+msgid "Publication author is unavailable"
+msgstr ""
+
+msgid "Encounter needs both representatives"
+msgstr ""
+
+msgid "Representatives must be different"
+msgstr ""
+
+msgid "Proposal belongs to an earlier game"
+msgstr ""
+
+msgid "This control is outdated"
+msgstr ""
+
+msgid "Continuation timeout updated."
+msgstr ""
+
+msgid "Choose the winning side."
+msgstr ""
+
+msgid "Lineup confirmed. Waiting for the other side."
+msgstr ""
+
+msgid "Encounter closed; pending results are retained."
+msgstr ""
+
+msgid "Training controls restored."
+msgstr ""
+
+msgid "Encounter reopened. Use the thread command if the thread is missing."
+msgstr ""
+
+msgid "Only staff can replace a representative."
+msgstr ""
+
+msgid "Representative updated. Reopen or recover the thread if necessary."
+msgstr ""
+
+msgid "Only admins can change this setting."
+msgstr ""
+
+msgid "Timeout must be between 1 and 1440 minutes."
+msgstr ""
+
+msgid "Teams"
+msgstr ""
+
+msgid "Lineup saved, but thread access could not be updated. Contact staff."
+msgstr ""
+
+msgid "Finish encounter"
+msgstr ""
+
+msgid "Clear a position on your side of the current lineup."
+msgstr ""
+
+msgid "Finish this encounter while retaining pending results."
+msgstr ""
+
+msgid "Restore controls for the current training game or proposal."
+msgstr ""
+
+msgid "Reopen an abandoned encounter."
+msgstr ""
+
+msgid "Staff: replace an encounter representative."
+msgstr ""
+
+msgid "Set continuation proposal timeout in minutes."
+msgstr ""
+
+msgid "Confirm result"
+msgstr ""
+
+msgid "Dispute result"
+msgstr ""
+
+msgid "Only match participants may report results"
+msgstr ""
+
+msgid "Both lineups must have five distinct players"
+msgstr ""
+
+msgid "Winner and reason are required"
+msgstr ""
+
+msgid "Invalid match mode"
+msgstr ""
+
+msgid "A result is already pending or finished"
+msgstr ""
+
+msgid "This result proposal is no longer active"
+msgstr ""
+
+msgid "Only the opposing side can confirm or dispute"
+msgstr ""
+
+msgid "Idempotency key already used"
+msgstr ""
+
+msgid "Invalid lineup"
+msgstr ""
+
+msgid "Screenshot message already used"
+msgstr ""
+
+msgid "Scrims"
+msgstr ""
+
+msgid "Inhouses"
+msgstr ""
+
+msgid "No result is awaiting confirmation"
+msgstr ""
+
+msgid "Result proposed; awaiting the opposing side."
+msgstr ""
+
+msgid "Result proposed. The opposing side must confirm or dispute."
+msgstr ""
+
+msgid "Result controls restored."
+msgstr ""
+
+msgid "Result confirmed."
+msgstr ""
+
+msgid "Result disputed; staff must resolve it."
+msgstr ""
+
+msgid "Match profile · {name}"
+msgstr ""
+
+msgid "Show match history by mode for a player."
+msgstr ""
+
+msgid "Restore controls for a pending result after a restart."
+msgstr ""
+
+msgid "Side {side} is proposed as winner. The opposing side must confirm or dispute."
+msgstr ""
+
+msgid "Wins: {wins} · Losses: {losses}"
+msgstr ""
+
+msgid "Accept duo"
+msgstr ""
+
+msgid "Allow Fill: off"
+msgstr ""
+
+msgid "Allow Fill: on"
+msgstr ""
+
+msgid "Check the ready timeout and test mode."
+msgstr ""
+
+msgid "Choose a primary position."
+msgstr ""
+
+msgid "Choose your duo"
+msgstr ""
+
+msgid "Configure queue"
+msgstr ""
+
+msgid "Create an inhouse queue"
+msgstr ""
+
+msgid "Create queue"
+msgstr ""
+
+msgid "Decline duo"
+msgstr ""
+
+msgid "Fill"
+msgstr ""
+
+msgid "Invite duo"
+msgstr ""
+
+msgid "Join / change positions"
+msgstr ""
+
+msgid "Join queue"
+msgstr ""
+
+msgid "Leave queue"
+msgstr ""
+
+msgid "No secondary"
+msgstr ""
+
+msgid "Primary position"
+msgstr ""
+
+msgid "Queue name"
+msgstr ""
+
+msgid "Queue: {name} · ready: {seconds}s · test: {test}"
+msgstr ""
+
+msgid "Ready"
+msgstr ""
+
+msgid "Ready check seconds (30–1800)"
+msgstr ""
+
+msgid "Secondary position"
+msgstr ""
+
+msgid "Test mode: yes or no"
+msgstr ""
+
+msgid "This setup belongs to another user."
+msgstr ""
+
+msgid "Choose a player already waiting in this queue."
+msgstr ""
+
+msgid "Choose your positions, then join."
+msgstr ""
+
+msgid "Could not create the queue. Check permissions."
+msgstr ""
+
+msgid "Could not send the duo invitation."
+msgstr ""
+
+msgid "Could not update the match."
+msgstr ""
+
+msgid "Could not update the queue."
+msgstr ""
+
+msgid "Duo invitation sent."
+msgstr ""
+
+msgid "Duo invitation updated."
+msgstr ""
+
+msgid "Inhouse match #{id}"
+msgstr ""
+
+msgid "Inhouse · {name}"
+msgstr ""
+
+msgid "Match created, but lobby setup failed. Use /inhouse lobby {id}."
+msgstr ""
+
+msgid "Match ready: <#{thread}>."
+msgstr ""
+
+msgid "Need {count} more players."
+msgstr ""
+
+msgid "Only admins can manage queues."
+msgstr ""
+
+msgid "Players"
+msgstr ""
+
+msgid "Queue #{id} created."
+msgstr ""
+
+msgid "Queue #{id} · All players currently have equal rating"
+msgstr ""
+
+msgid "Queue channel not found."
+msgstr ""
+
+msgid "Queue not found."
+msgstr ""
+
+msgid "Queue preferences saved."
+msgstr ""
+
+msgid "Queue status"
+msgstr ""
+
+msgid "Ready check #{id}"
+msgstr ""
+
+msgid "Ready check cancelled."
+msgstr ""
+
+msgid "Still needed: {roles}"
+msgstr ""
+
+msgid "Test mode · excluded from profiles"
+msgstr ""
+
+msgid "Waiting for a compatible 5v5; positions or duos may conflict."
+msgstr ""
+
+msgid "You are ready."
+msgstr ""
+
+msgid "You left the queue."
+msgstr ""
+
+msgid "{count}/10 ready · deadline <t:{deadline}:R>"
+msgstr ""
+
+msgid "{players}\nConfirm before <t:{deadline}:R>."
+msgstr ""
+
+msgid "{player}, {inviter} invited you to duo."
+msgstr ""
+
+msgid "{status} · {count} waiting · ready check {seconds}s"
+msgstr ""
+
+msgid "Could not open private inhouse lobby."
+msgstr ""
+
+msgid "Could not restore the queue message."
+msgstr ""
+
+msgid "Inhouse history"
+msgstr ""
+
+msgid "Inhouse queues"
+msgstr ""
+
+msgid "Only staff can void a started game"
+msgstr ""
+
+msgid "Queue message restored."
+msgstr ""
+
+msgid "Queue settings updated."
+msgstr ""
+
+msgid "Reservation #{id} · {status} · use /inhouse lobby {id} when started"
+msgstr ""
+
+msgid "Set up an inhouse queue in {channel}."
+msgstr ""
+
+msgid "Use /inhouse setup to create a queue, or use its buttons to join."
+msgstr ""
+
+msgid "Use the slash command to open the setup wizard."
+msgstr ""
+
+msgid "Your active inhouses"
+msgstr ""
+
+msgid "A player is already in an active inhouse"
+msgstr ""
+
+msgid "Both players must be waiting without a duo"
+msgstr ""
+
+msgid "Choose another player"
+msgstr ""
+
+msgid "Duo invitation is not available"
+msgstr ""
+
+msgid "Invalid position preferences"
+msgstr ""
+
+msgid "Invalid queue settings"
+msgstr ""
+
+msgid "Lobby is already linked or unavailable"
+msgstr ""
+
+msgid "Lobby message is already linked or unavailable"
+msgstr ""
+
+msgid "Match creation is unavailable"
+msgstr ""
+
+msgid "Queue is closed"
+msgstr ""
+
+msgid "Queue not found"
+msgstr ""
+
+msgid "Queue schema is newer than this cog"
+msgstr ""
+
+msgid "Ready check is no longer active"
+msgstr ""
+
+msgid "Ready check not found"
+msgstr ""
+
+msgid "Ready timeout must be between 30 and 1800 seconds"
+msgstr ""
+
+msgid "Specify a queue ID when this channel has zero or multiple queues"
+msgstr ""
+
+msgid "You are already in an active inhouse"
+msgstr ""
+
+msgid "You are already waiting in another queue"
+msgstr ""
+
+msgid "You are not in this ready check"
+msgstr ""
+
+msgid "You are not waiting in this queue"
+msgstr ""
+
+msgid "And {count} more players."
+msgstr ""
+
+msgid "Player removed from queue."
+msgstr ""
+
+msgid "Leave duo"
+msgstr ""
+
+msgid "Duo dissolved; you are waiting alone."
+msgstr ""
+
+msgid "waiting for duo"
+msgstr ""
+
+msgid "You do not have a duo in this queue"
+msgstr ""
+
+msgid "Queue changed during matchmaking; retry"
+msgstr ""
+
+msgid "Ratings changed during matchmaking; retry"
+msgstr ""
+
+msgid "Queue #{id} · Scope {scope}"
+msgstr ""
+
+msgid "🏆 Inhouse leaderboard"
+msgstr ""
+
+msgid "No competitive games yet."
+msgstr ""
+
+msgid "Scope {scope} · Page {page}"
+msgstr ""
+
+msgid "🏆 Inhouse result #{id}"
+msgstr ""
+
+msgid "Winner: team {side}"
+msgstr ""
+
+msgid "Team {side}"
+msgstr ""
+
+msgid "Inhouse profile · {name}"
+msgstr ""
+
+msgid "**{rating:.0f} MMR** · {games} games\n{wins} wins · {losses} losses · {rate:.1f}% win rate\nStreak: {streak:+d}"
+msgstr ""
+
+msgid "Recent rating changes"
+msgstr ""
+
+msgid "Scope {scope}"
+msgstr ""
+
+msgid "Leaderboard posted."
+msgstr ""
+
+msgid "Could not post leaderboard."
+msgstr ""
+
+msgid "Rating scope updated for future games."
+msgstr ""
+
+msgid "Could not update rating settings."
+msgstr ""
+
+msgid "Rating rules saved for future games."
+msgstr ""
+
+msgid "Leaderboard removed."
+msgstr ""
+
+msgid "Leaderboard not found."
+msgstr ""
+
+msgid "Result voided by staff."
+msgstr ""
+
+msgid "Ready check ended."
+msgstr ""
+
+msgid "Participation is temporarily suspended"
+msgstr ""
+
+msgid "A lineup contains a suspended player"
+msgstr ""
+
+msgid "Only staff can manage suspensions."
+msgstr ""
+
+msgid "Suspension #{id} created."
+msgstr ""
+
+msgid "Could not create suspension."
+msgstr ""
+
+msgid "Suspension revoked."
+msgstr ""
+
+msgid "Could not revoke suspension."
+msgstr ""
+
+msgid "You cannot moderate this member."
+msgstr ""
+
+msgid "This user already belongs to a team."
+msgstr ""
+
+msgid "This member is not in this team."
+msgstr ""
+
+msgid "Invalid team action"
+msgstr ""
+
+msgid "A team with this name already exists."
+msgstr ""
+
+msgid "A team with this tag already exists."
+msgstr ""
+
+msgid "Could not update the team."
+msgstr ""
+
+msgid "Only staff can manage identities."
+msgstr ""
+
+msgid "Could not update the identity; check the action and conflicts."
+msgstr ""
+
+msgid "Only admins can manage teams."
+msgstr ""
+
+msgid "Team updated."
+msgstr ""
+
+msgid "Queue changed during recovery; retry"
+msgstr ""
+
+msgid "Use a rating verification or repair subcommand."
+msgstr ""
+
+msgid "Only admins can manage rating settings."
+msgstr ""
+
+msgid "Rating verification passed."
+msgstr ""
+
+msgid "Rating verification found differences."
+msgstr ""
+
+msgid "Could not verify the rating scope."
+msgstr ""
+
+msgid "Confirm the full rating rebuild."
+msgstr ""
+
+msgid "Rating scope rebuilt."
+msgstr ""
+
+msgid "Could not repair the rating scope."
+msgstr ""
+
+msgid "Result saved, but some Discord messages could not be updated."
+msgstr ""
+
+msgid "Queue settings saved, but some Discord messages could not be updated."
+msgstr ""
+
+msgid "ArenCup drafts are optional. Ask an administrator to configure them."
+msgstr ""
+
+msgid "Only the bot owner can authorize an ArenCup organization."
+msgstr ""
+
+msgid "Could not authorize the organization. Check the shared token and its scope."
+msgstr ""
+
+msgid "Organization authorized. An administrator can configure drafts."
+msgstr ""
+
+msgid "Could not configure ArenCup. Check the owner authorization, token scope and configuration."
+msgstr ""
+
+msgid "ArenCup configuration saved. Enable the desired modes and queues separately."
+msgstr ""
+
+msgid "Choose scrim or inhouse and configure ArenCup first."
+msgstr ""
+
+msgid "ArenCup mode updated."
+msgstr ""
+
+msgid "ArenCup queue setting updated."
+msgstr ""
+
+msgid "Use the slash command to receive the link privately."
+msgstr ""
+
+msgid "Draft link unavailable or you do not have permission. Try again later."
+msgstr ""
+
+msgid "Your ArenCup link: {link}"
+msgstr ""
+
+msgid "ArenCup champions"
+msgstr ""
+
+msgid "No draft statistics yet."
+msgstr ""
+
+msgid "Only moderators can recover drafts."
+msgstr ""
+
+msgid "No recoverable draft was found for this game."
+msgstr ""
+
+msgid "Draft recovery scheduled. Use the private link command to obtain a new link."
+msgstr ""
+
+msgid "Your private ArenCup captain link for game #{game}: {link}\nIn Inhouses, the TOP player is the draft captain."
+msgstr ""
+
+msgid "ArenCup draft · Game #{game}"
+msgstr ""
+
+msgid "[Watch the draft]({link})"
+msgstr ""
+
+msgid "Save settings"
+msgstr ""
+
+msgid "Set queue"
+msgstr ""
+
+msgid "Retry draft"
+msgstr ""
+
+msgid "Draft configuration ID"
+msgstr ""
+
+msgid "Enable integration"
+msgstr ""
+
+msgid "Enable scrims"
+msgstr ""
+
+msgid "Enable Inhouses"
+msgstr ""
+
+msgid "Queue ID"
+msgstr ""
+
+msgid "Enable this queue"
+msgstr ""
+
+msgid "Game ID"
+msgstr ""
+
+msgid "Apply"
+msgstr ""
+
+msgid "ArenCup settings saved or recovery scheduled."
+msgstr ""
+
+msgid "ArenCup action failed. Check authorization, token scope and the requested resource."
+msgstr ""
+
+msgid "Authorized organization"
+msgstr ""
+
+msgid "Only the bot owner can authorize an organization. Private draft links are available through Discord."
+msgstr ""
+
+msgid "Server not found."
+msgstr ""
+
+msgid "Action"
+msgstr ""
+
+msgid "Draft details are only available to participants and moderators."
+msgstr ""
+
+msgid "No draft details have been synchronized yet."
+msgstr ""
+
+msgid "Picks: {picks}\nBans: {bans}\nPlayers: {players}"
+msgstr ""
+
+msgid "Use /nan review with a recognition job ID."
+msgstr ""
+
+msgid "Use the slash command to review recognition privately."
+msgstr ""
+
+msgid "Not agreed"
+msgstr ""
+
+msgid "Screenshot recognition · game #{game}"
+msgstr ""
+
+msgid "Winner: {winner}"
+msgstr ""
+
+msgid "Unknown player"
+msgstr ""
+
+msgid "Identified"
+msgstr ""
+
+msgid "Unresolved"
+msgstr ""
+
+msgid "Recognition result unavailable."
+msgstr ""
+
+msgid "A recognized result was proposed. The opposing team must confirm or dispute."
+msgstr ""
+
+msgid "Result proposed, but confirmation controls could not be published. Use the pending-result recovery command."
+msgstr ""
+
+msgid "The recognition is unavailable, ambiguous or outdated."
+msgstr ""
+
+msgid "Save identified statistics"
+msgstr ""
+
+msgid "Manage Riot IDs"
+msgstr ""
+
+msgid "Propose recognized winner"
+msgstr ""
+
+msgid "This review belongs to another player."
+msgstr ""
+
+msgid "Recognition settings saved."
+msgstr ""
+
+msgid "Recognition retry scheduled."
+msgstr ""
+
+msgid "Only the bot owner can set the recognition consumption policy."
+msgstr ""
+
+msgid "Recognition policy saved. Limits count requests globally per UTC day."
+msgstr ""
+
+msgid "Recognition queue setting saved."
+msgstr ""
+
+msgid "Recognition job cannot be retried."
+msgstr ""
+
+msgid "Possible new Riot ID: review your accounts"
+msgstr ""
+
+msgid "Available statistics · all Inhouses"
+msgstr ""
+
+msgid "Invalid recognition policy."
+msgstr ""
+
+msgid "Saved statistics for {count} players."
+msgstr ""
+
+msgid "Screenshot recognition queued: {jobs}. Review with /nan review."
+msgstr ""
+
+msgid "Screenshot recognition queued: #{job}. Review with /nan review."
+msgstr ""
+
+msgid "{count} games · K/D/A {kills}/{deaths}/{assists}"
+msgstr ""
+
+msgid "Screenshot recognition #{job} is ready. Participants can use /nan review."
+msgstr ""
+
+msgid "Enable recognition"
+msgstr ""
+
+msgid "Recognition job ID"
+msgstr ""
+
+msgid "Screenshot recognition"
+msgstr ""
+
+msgid "Recognition settings could not be updated."
+msgstr ""
+
+msgid "Retry recognition"
+msgstr ""
+
+msgid "Recognition settings saved or retry scheduled."
+msgstr ""
+
+msgid "Automatically propose agreed results"
+msgstr ""
+
+msgid "Only the bot owner controls the global consumption policy and token."
+msgstr ""
+
+msgid "Policy duration must be between 0 and 30 days."
+msgstr ""
+
+msgid "Could not queue the screenshot."
+msgstr ""
+
+msgid "Scrim teams, captains and rosters"
+msgstr ""
+
+msgid "Scrim and Inhouse activity"
+msgstr ""
+
+msgid "Competitive leaderboard"
+msgstr ""
+
+msgid "Competitive profile and history"
+msgstr ""
+
+msgid "Queue settings"
+msgstr ""
+
+msgid "MMR scopes and rules"
+msgstr ""
+
+msgid "Games and results"
+msgstr ""
+
+msgid "Suspensions and audit log"
+msgstr ""
+
+msgid "Identities and conflicts"
+msgstr ""
+
+msgid "Training encounters"
+msgstr ""
+
+msgid "Control recovery"
+msgstr ""
+
+msgid "Refresh leaderboards"
+msgstr ""
+
+msgid "Void"
+msgstr ""
+
+msgid "Add"
+msgstr ""
+
+msgid "Change channel"
+msgstr ""
+
+msgid "Close and cancel ready checks"
+msgstr ""
+
+msgid "Close and keep ready checks"
+msgstr ""
+
+msgid "Configuration not found."
+msgstr ""
+
+msgid "Set timeout"
+msgstr ""
+
+msgid "Set queue scope"
+msgstr ""
+
+msgid "Confirm the full rebuild."
+msgstr ""
+
+msgid "I confirm team deletion"
+msgstr ""
+
+msgid "I confirm the full rebuild"
+msgstr ""
+
+msgid "View"
+msgstr ""
+
+msgid "View history"
+msgstr ""
+
+msgid "Create"
+msgstr ""
+
+msgid "Create team"
+msgstr ""
+
+msgid "Primary account"
+msgstr ""
+
+msgid "The player is not a member of this server."
+msgstr ""
+
+msgid "Delete team"
+msgstr ""
+
+msgid "Scale"
+msgstr ""
+
+msgid "Tag for new team"
+msgstr ""
+
+msgid "A wins"
+msgstr ""
+
+msgid "B wins"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Save rules"
+msgstr ""
+
+msgid "Queue, reservation or channel ID"
+msgstr ""
+
+msgid "Account ID"
+msgstr ""
+
+msgid "Encounter ID"
+msgstr ""
+
+msgid "Team ID"
+msgstr ""
+
+msgid "Player or captain ID"
+msgstr ""
+
+msgid "User or suspension ID"
+msgstr ""
+
+msgid "Channel ID"
+msgstr ""
+
+msgid "Player ID"
+msgstr ""
+
+msgid "Enter the queue ID."
+msgstr ""
+
+msgid "Enter the resource ID."
+msgstr ""
+
+msgid "Enter the team and confirm its deletion."
+msgstr ""
+
+msgid "Enter the team."
+msgstr ""
+
+msgid "Enter the queue and a server text channel."
+msgstr ""
+
+msgid "Enter a name and a server text channel."
+msgstr ""
+
+msgid "Placement K"
+msgstr ""
+
+msgid "Initial MMR"
+msgstr ""
+
+msgid "Minutes (for suspensions)"
+msgstr ""
+
+msgid "Test mode"
+msgstr ""
+
+msgid "Reason"
+msgstr ""
+
+msgid "You cannot modify this member's identity."
+msgstr ""
+
+msgid "Could not update MMR."
+msgstr ""
+
+msgid "Could not update the team; check its members and role."
+msgstr ""
+
+msgid "Could not update the result."
+msgstr ""
+
+msgid "Could not update the identity; check the conflict or data."
+msgstr ""
+
+msgid "Could not update moderation."
+msgstr ""
+
+msgid "Could not manage the encounter."
+msgstr ""
+
+msgid "Could not recover the resource; check its status and permissions."
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "Name for new team"
+msgstr ""
+
+msgid "Placement games"
+msgstr ""
+
+msgid "Invalid profile or page."
+msgstr ""
+
+msgid "Post leaderboard"
+msgstr ""
+
+msgid "Invalid page or scope."
+msgstr ""
+
+msgid "Reopen encounter"
+msgstr ""
+
+msgid "Rebuild ratings"
+msgstr ""
+
+msgid "Recover"
+msgstr ""
+
+msgid "Restore queue"
+msgstr ""
+
+msgid "Restore ready check"
+msgstr ""
+
+msgid "Restore lobby"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
+msgid "Revoke"
+msgstr ""
+
+msgid "Riot ID or alias"
+msgstr ""
+
+msgid "Role"
+msgstr ""
+
+msgid "Ready check seconds"
+msgstr ""
+
+msgid "Substitute"
+msgstr ""
+
+msgid "Suspend"
+msgstr ""
+
+msgid "Starter"
+msgstr ""
+
+msgid "Transfer captaincy"
+msgstr ""
+
+msgid "Verify ratings"
+msgstr ""
+
+msgid "Scope (0 = global)"
+msgstr ""
+
+msgid "Leaderboard scope (0 = global)"
+msgstr ""
+
+msgid "Independent scope"
+msgstr ""
+
+msgid "Recent actions"
+msgstr ""
+
+msgid "Before"
+msgstr ""
+
+msgid "Change"
+msgstr ""
+
+msgid "Recent changes"
+msgstr ""
+
+msgid "Channel"
+msgstr ""
+
+msgid "Captain"
+msgstr ""
+
+msgid "Load settings"
+msgstr ""
+
+msgid "Leaderboard · scope"
+msgstr ""
+
+msgid "Queue"
+msgstr ""
+
+msgid "Queues"
+msgstr ""
+
+msgid "Queues:"
+msgstr ""
+
+msgid "Ready check"
+msgstr ""
+
+msgid "L · streak"
+msgstr ""
+
+msgid "After"
+msgstr ""
+
+msgid "The reservation ID appears in the ready check."
+msgstr ""
+
+msgid "Manage roster"
+msgstr ""
+
+msgid "Recent management"
+msgstr ""
+
+msgid "Until"
+msgstr ""
+
+msgid "History"
+msgstr ""
+
+msgid "Name history"
+msgstr ""
+
+msgid "Suspension history"
+msgstr ""
+
+msgid "Player identities"
+msgstr ""
+
+msgid "Legacy Red Config games remain manageable in Discord."
+msgstr ""
+
+msgid "Riot IDs are community declarations; ownership is not verified."
+msgstr ""
+
+msgid "Changes apply to new reservations."
+msgstr ""
+
+msgid "Members"
+msgstr ""
+
+msgid "Mode"
+msgstr ""
+
+msgid "Game"
+msgstr ""
+
+msgid "Recent games"
+msgstr ""
+
+msgid "Profile ·"
+msgstr ""
+
+msgid "Post"
+msgstr ""
+
+msgid "Page"
+msgstr ""
+
+msgid "Streak"
+msgstr ""
+
+msgid "Recovery"
+msgstr ""
+
+msgid "Competitive rules"
+msgstr ""
+
+msgid "Resolve or void"
+msgstr ""
+
+msgid "Result"
+msgstr ""
+
+msgid "Scrims LoL · Activity"
+msgstr ""
+
+msgid "Scrims LoL · Teams"
+msgstr ""
+
+msgid "No competitive games."
+msgstr ""
+
+msgid "Substitutes"
+msgstr ""
+
+msgid "Active suspensions"
+msgstr ""
+
+msgid "Starters"
+msgstr ""
+
+msgid "No teams yet."
+msgstr ""
+
+msgid "User"
+msgstr ""
+
+msgid "registered teams. Administrators can manage rosters from this page."
+msgstr ""
+
+msgid "· Recent games:"
+msgstr ""
+
+msgid "· Posts:"
+msgstr ""
+
+msgid "· primary"
+msgstr ""
+
+msgid "· revoked"
+msgstr ""
+
+msgid "· user"
+msgstr ""
+
+msgid "Scope"
+msgstr ""
+
+msgid "Queue updated."
+msgstr ""
+
+msgid "Settings saved; some Discord messages could not be updated."
+msgstr ""
+
+msgid "Verification succeeded."
+msgstr ""
+
+msgid "Verification found differences."
+msgstr ""
+
+msgid "Competitive operation completed."
+msgstr ""
+
+msgid "Result saved; some Discord messages could not be updated."
+msgstr ""
+
+msgid "Result updated."
+msgstr ""
+
+msgid "Moderation updated."
+msgstr ""
+
+msgid "Recovery requested."
+msgstr ""
+
+msgid "You do not have permission to access this page."
+msgstr ""
+
+msgid "Only the bot owner can view recognition usage."
+msgstr ""
+
+msgid "Use the slash command to view recognition usage privately."
+msgstr ""
+
+msgid "UTC today · primary requests reserved: {primary} · fallback requests reserved: {fallback}\nTokens reported in saved responses: {tokens}. Reservations and reported tokens are not a billing statement."
+msgstr ""
+
+msgid "W"
+msgstr ""
+
+msgid "L"
+msgstr ""
+
+msgid "W /"
+msgstr ""
+
+msgid "Waiting for processing or owner policy"
+msgstr ""
+
+msgid "Processing"
+msgstr ""
+
+msgid "Ready for review"
+msgstr ""
+
+msgid "Failed; manual results remain available"
+msgstr ""
+
+msgid "Unavailable"
+msgstr ""
+
+msgid "Recognition #{job}: {status}"
+msgstr ""
+
+msgid "Authorize alternative models within these request limits"
+msgstr ""
+
+msgid "Authorize potentially billable requests within these request limits"
+msgstr ""
+
+msgid "Current expiry (Unix UTC)"
+msgstr ""
+
+msgid "Daily paid fallback request limit"
+msgstr ""
+
+msgid "Daily primary request limit"
+msgstr ""
+
+msgid "Limits reserve requests globally; they are not a credit or billing guarantee."
+msgstr ""
+
+msgid "Policy duration in days (0 disables)"
+msgstr ""
+
+msgid "Recognition consumption policy"
+msgstr ""
+
+msgid "Recognition policy saved."
+msgstr ""
+
+msgid "Recognition policy saved. Limits count requests globally per UTC day; billing must be explicitly authorized."
+msgstr ""
+
+msgid "Three model IDs, separated by commas"
+msgstr ""
+
+msgid "A recognized result was proposed. The opposing team must confirm or dispute using the lobby controls."
+msgstr ""
+
+msgid "Attempts"
+msgstr ""
+
+msgid "Fallback suggestion"
+msgstr ""
+
+msgid "Policy history"
+msgstr ""
+
+msgid "Recent recognition jobs"
+msgstr ""
+
+msgid "Result proposed, but the lobby notification could not be published."
+msgstr ""
+
+msgid "{winner} · unconfirmed; use the manual result controls if correct."
+msgstr ""
+
+msgid "Blue"
+msgstr ""
+
+msgid "Red"
+msgstr ""
+
+msgid "Duration"
+msgstr ""
+
+msgid "Duration: {duration}"
+msgstr ""
+
+msgid "Rejected {count} possible identity matches."
+msgstr ""
+
+msgid "These names are not mine"
+msgstr ""
+
+msgid "Today: primary / fallback requests reserved"
+msgstr ""
+
+msgid "tokens reported in saved responses"
+msgstr ""
+
+msgid "{champion} · K/D/A {stats} · CS {cs} · Gold {gold}\n{status}"
+msgstr ""
+
+msgid "Gold"
+msgstr ""
+
+msgid "Retry {time}"
+msgstr ""
+
+msgid "games with K/D/A"
+msgstr ""
+
+msgid "· actor"
+msgstr ""
+
+msgid "Calls started: {calls}; missing token usage: {unknown}; tokens reported in call ledger: {tokens}. Charges may be unknown."
+msgstr ""
+
+msgid "Provider account snapshot · allowance: {allowance} · used: {used} · remaining: {remaining} · packs: {pack_credits}. This is account-wide and is not a spending limit."
+msgstr ""
+
+msgid "Provider usage is unavailable; local reservations and unknown charges remain recorded."
+msgstr ""
+
+msgid "Calls started / missing token usage / ledger tokens; charges may be unknown"
+msgstr ""
+
+msgid "Model responses · review manually"
+msgstr ""
+
+msgid "Fallback duration · unconfirmed"
+msgstr ""
+
+msgid "Fallback · {side} · {name}"
+msgstr ""
+
+msgid "{champion} · K/D/A {stats} · CS {cs} · Gold {gold}\nUnconfirmed suggestion; not assigned to a player."
+msgstr ""
