@@ -1,0 +1,2586 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ScrimsLoL\n"
+"POT-Creation-Date: 2026-11-10 00:00+0000\n"
+"PO-Revision-Date: 2026-11-10 00:00+0000\n"
+"Last-Translator: Killerbite95\n"
+"Language-Team: Spanish (Spain)\n"
+"Language: es-ES\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Add a member to your team (captain only)."
+msgstr "Añade un miembro a tu equipo (solo el capitán)."
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Cancelled."
+msgstr "Cancelado."
+
+msgid "Create a team. You become its captain."
+msgstr "Crea un equipo. Tú serás el capitán."
+
+msgid "Delete"
+msgstr "Eliminar"
+
+msgid "Delete the team {name}?"
+msgstr "¿Eliminar el equipo {name}?"
+
+msgid "Delete your team (captain only)."
+msgstr "Elimina tu equipo (solo el capitán)."
+
+msgid "Its {count} members lose the team. This cannot be undone."
+msgstr "Sus {count} miembros pierden el equipo. No se puede deshacer."
+
+msgid "Leave your team."
+msgstr "Sal de tu equipo."
+
+msgid "List the teams of this server."
+msgstr "Lista los equipos de este servidor."
+
+msgid "Manage scrim teams."
+msgstr "Gestiona los equipos de scrims."
+
+msgid "Only the captain can do this."
+msgstr "Solo el capitán puede hacer esto."
+
+msgid "Player"
+msgstr "Jugador"
+
+msgid "Remove a member from your team (captain only)."
+msgstr "Elimina un miembro de tu equipo (solo el capitán)."
+
+msgid "Role must be `player` or `sub`."
+msgstr "El rol debe ser `player` o `sub`."
+
+msgid "Scrim board for League of Legends: teams, sign-ups and match records."
+msgstr "Board de scrims de League of Legends: equipos, apuntados y registro de partidas."
+
+msgid "Scrims LoL"
+msgstr "Scrims LoL"
+
+msgid "Scrims LoL · Team #{id}"
+msgstr "Scrims LoL · Equipo #{id}"
+
+msgid "Scrims of League of Legends."
+msgstr "Scrims de League of Legends."
+
+msgid "Show a team and its roster."
+msgstr "Muestra un equipo y su plantilla."
+
+msgid "Sub"
+msgstr "Suplente"
+
+msgid "That member is already the captain."
+msgstr "Ese miembro ya es el capitán."
+
+msgid "That user cannot be added to a team."
+msgstr "Ese usuario no se puede añadir a un equipo."
+
+msgid "The captain cannot be removed. Transfer the captaincy first."
+msgstr "No se puede eliminar al capitán. Transfiere primero la capitanía."
+
+msgid "The roster is full (15 members)."
+msgstr "La plantilla está llena (15 miembros)."
+
+msgid "The team name must be between 2 and 32 characters."
+msgstr "El nombre del equipo debe tener entre 2 y 32 caracteres."
+
+msgid "There is already a team named **{name}**."
+msgstr "Ya existe un equipo con el nombre **{name}**."
+
+msgid "There is already a team with the tag **{tag}**."
+msgstr "Ya existe un equipo con la etiqueta **{tag}**."
+
+msgid "This command only works in a server."
+msgstr "Este comando solo funciona en un servidor."
+
+msgid "This confirmation is not for you."
+msgstr "Esta confirmación no es para ti."
+
+msgid "This server has no teams yet. Create the first one with `{cmd}`."
+msgstr "Este servidor todavía no tiene equipos. Crea el primero con `{cmd}`."
+
+msgid "This team no longer exists."
+msgstr "Este equipo ya no existe."
+
+msgid "Transfer the captaincy to another member."
+msgstr "Transfiere la capitanía a otro miembro."
+
+msgid "You are already in the team **{team}**. Leave it before creating another one."
+msgstr "Ya estás en el equipo **{team}**. Sal de él antes de crear otro."
+
+msgid "You cannot leave a team you captain. Transfer the captaincy or delete the team."
+msgstr "No puedes salir de un equipo que capitaneas. Transfiere la capitanía o elimina el equipo."
+
+msgid "You do not belong to any team. Create one with `{cmd}`."
+msgstr "No perteneces a ningún equipo. Crea uno con `{cmd}`."
+
+msgid "{index}. **{name}** — {captain} · {count} members"
+msgstr "{index}. **{name}** — {captain} · {count} miembros"
+
+msgid "{member} does not belong to any team."
+msgstr "{member} no pertenece a ningún equipo."
+
+msgid "{member} is already in the team **{team}**."
+msgstr "{member} ya está en el equipo **{team}**."
+
+msgid "{member} is not in your team."
+msgstr "{member} no está en tu equipo."
+
+msgid "{pre}\n\nVersion: {version}"
+msgstr "{pre}\n\nVersión: {version}"
+
+msgid "✅ Team **{name}** created. You are the captain."
+msgstr "✅ Equipo **{name}** creado. Eres el capitán."
+
+msgid "✅ Team **{name}** deleted."
+msgstr "✅ Equipo **{name}** eliminado."
+
+msgid "✅ You left the team **{name}**."
+msgstr "✅ Has salido del equipo **{name}**."
+
+msgid "✅ {member} is now the captain of **{name}**."
+msgstr "✅ {member} es ahora el capitán de **{name}**."
+
+msgid "✅ {member} joined the team as {role}."
+msgstr "✅ {member} se ha unido al equipo como {role}."
+
+msgid "✅ {member} was removed from the team."
+msgstr "✅ {member} se ha eliminado del equipo."
+
+msgid "🎯 Starters ({count}/{total})"
+msgstr "🎯 Titulares ({count}/{total})"
+
+msgid "🏷️ Tag"
+msgstr "🏷️ Etiqueta"
+
+msgid "📋 Teams ({count})"
+msgstr "📋 Equipos ({count})"
+
+msgid "… and {n} more."
+msgstr "… y {n} más."
+
+msgid "🛡️ {name}"
+msgstr "🛡️ {name}"
+
+msgid "🛡️ {name} · [{tag}]"
+msgstr "🛡️ {name} · [{tag}]"
+
+msgid "🪑 Subs ({count})"
+msgstr "🪑 Suplentes ({count})"
+
+msgid "Team"
+msgstr "Equipo"
+
+msgid "Mix"
+msgstr "Mix"
+
+msgid "Open"
+msgstr "Abierta"
+
+msgid "Closed"
+msgstr "Cerrada"
+
+msgid "Matched"
+msgstr "Emparejada"
+
+msgid "Cancelled"
+msgstr "Cancelada"
+
+msgid "Expired"
+msgstr "Caducada"
+
+msgid "Join"
+msgstr "Apuntarme"
+
+msgid "Leave"
+msgstr "Salir"
+
+msgid "Accept as team"
+msgstr "Aceptar como equipo"
+
+msgid "Close"
+msgstr "Cerrar"
+
+msgid "Status"
+msgstr "Estado"
+
+msgid "Looking for"
+msgstr "Busca"
+
+msgid "Format"
+msgstr "Formato"
+
+msgid "Start"
+msgstr "Inicio"
+
+msgid "Rank"
+msgstr "Rango"
+
+msgid "Contact"
+msgstr "Contacto"
+
+msgid "Score"
+msgstr "Marcador"
+
+msgid "Photos"
+msgstr "Fotos"
+
+msgid "My side"
+msgstr "Mi lado"
+
+msgid "Opponent"
+msgstr "Rival"
+
+msgid "Our maps"
+msgstr "Nuestros mapas"
+
+msgid "Their maps"
+msgstr "Sus mapas"
+
+msgid "Not claimed yet."
+msgstr "Todavía sin rival."
+
+msgid "This only works in a server."
+msgstr "Esto solo funciona en un servidor."
+
+msgid "This scrim no longer exists."
+msgstr "Esta scrim ya no existe."
+
+msgid "This scrim is looking for a team: a captain has to accept it."
+msgstr "Esta scrim busca un equipo: tiene que aceptarla un capitán."
+
+msgid "This scrim is not looking for a team."
+msgstr "Esta scrim no busca un equipo."
+
+msgid "This private thread is for both sides to agree on the details."
+msgstr "Este hilo privado es para que ambos lados acordéis los detalles."
+
+msgid "That scrim does not exist."
+msgstr "Esa scrim no existe."
+
+msgid "That scrim is not open."
+msgstr "Esa scrim no está abierta."
+
+msgid "That scrim is already finished."
+msgstr "Esa scrim ya está terminada."
+
+msgid "The scrim has no opponent yet."
+msgstr "La scrim todavía no tiene rival."
+
+msgid "The scrim must start in the future."
+msgstr "La scrim debe empezar en el futuro."
+
+msgid "The side and the search must be team, mix or open."
+msgstr "El lado y la búsqueda deben ser equipo, mix o abierto."
+
+msgid "The score must look like `2-1`."
+msgstr "El marcador debe tener el formato `2-1`."
+
+msgid "The scrim is full."
+msgstr "La scrim está completa."
+
+msgid "You cannot leave your own scrim."
+msgstr "No puedes salir de tu propia scrim."
+
+msgid "This scrim already has a rival."
+msgstr "Esta scrim ya tiene rival."
+
+msgid "✅ Team accepted. Waiting for your side to be complete."
+msgstr "✅ Equipo aceptado. Falta completar tu lado."
+
+msgid "The game must be between 1 and 9."
+msgstr "La partida debe estar entre 1 y 9."
+
+msgid "You are already signed up."
+msgstr "Ya estás apuntado."
+
+msgid "You are not signed up."
+msgstr "No estás apuntado."
+
+msgid "You cannot accept your own scrim."
+msgstr "No puedes aceptar tu propia scrim."
+
+msgid "You do not belong to any team."
+msgstr "No perteneces a ningún equipo."
+
+msgid "Only the author or the staff can cancel this scrim."
+msgstr "Solo el autor o el staff pueden cancelar esta scrim."
+
+msgid "Only the participants or the staff can close this scrim."
+msgstr "Solo los participantes o el staff pueden cerrar esta scrim."
+
+msgid "Only the participants or the staff can add photos."
+msgstr "Solo los participantes o el staff pueden añadir fotos."
+
+msgid "Only the captain can accept a scrim."
+msgstr "Solo el capitán puede aceptar una scrim."
+
+msgid "Only the captain can post a scrim for the team."
+msgstr "Solo el capitán puede publicar una scrim del equipo."
+
+msgid "To post as a team you must belong to one."
+msgstr "Para publicar como equipo tienes que pertenecer a uno."
+
+msgid "There are no open scrims right now."
+msgstr "Ahora mismo no hay scrims abiertas."
+
+msgid "I cannot find the channel of that scrim."
+msgstr "No encuentro el canal de esa scrim."
+
+msgid "I could not post the image."
+msgstr "No he podido publicar la imagen."
+
+msgid "I could not read that time. Use `+90`, `+2h`, `21:00`, `15/11 21:00` or `2026-11-15 21:00`."
+msgstr "No he entendido la hora. Usa `+90`, `+2h`, `21:00`, `15/11 21:00` o `2026-11-15 21:00`."
+
+msgid "Attach the image in prefix or pass an `https://` link with `{cmd}`."
+msgstr "Adjunta la imagen en prefijo o pasa un enlace `https://` con `{cmd}`."
+
+msgid "✅ You joined the scrim."
+msgstr "✅ Te has apuntado a la scrim."
+
+msgid "✅ You joined and the scrim is complete."
+msgstr "✅ Te has apuntado y la scrim está completa."
+
+msgid "✅ You left the scrim."
+msgstr "✅ Has salido de la scrim."
+
+msgid "✅ Scrim matched. A private thread was created."
+msgstr "✅ Scrim emparejada. Se ha creado un hilo privado."
+
+msgid "✅ Scrim cancelled."
+msgstr "✅ Scrim cancelada."
+
+msgid "✅ Scrim closed with {us}-{them}."
+msgstr "✅ Scrim cerrada con {us}-{them}."
+
+msgid "✅ Screenshot saved for game {game}."
+msgstr "✅ Captura guardada para la partida {game}."
+
+msgid "🎯 Scrim #{id} · {side}"
+msgstr "🎯 Scrim #{id} · {side}"
+
+msgid "🎯 Open scrims ({count})"
+msgstr "🎯 Scrims abiertas ({count})"
+
+msgid "#{id} · {side} → {looks} · {start}"
+msgstr "#{id} · {side} → {looks} · {start}"
+
+msgid "{us} - {them}"
+msgstr "{us} - {them}"
+
+msgid "{time} ({relative})"
+msgstr "{time} ({relative})"
+
+msgid "Scrim #{id} matched"
+msgstr "Scrim #{id} emparejada"
+
+msgid "Close scrim #{id}"
+msgstr "Cerrar scrim #{id}"
+
+msgid "Scrim #{id} · Game {game}"
+msgstr "Scrim #{id} · Partida {game}"
+
+msgid "Scrims LoL · #{id}"
+msgstr "Scrims LoL · #{id}"
+
+msgid "🛡️ **{name}**"
+msgstr "🛡️ **{name}**"
+
+msgid "Publish a scrim on the board."
+msgstr "Publica una scrim en la board."
+
+msgid "List the open scrims of this server."
+msgstr "Lista las scrims abiertas de este servidor."
+
+msgid "Show one scrim."
+msgstr "Muestra una scrim."
+
+msgid "Join a side of a mix or open scrim with your role."
+msgstr "Apúntate a un lado de una scrim mix o abierta con tu rol."
+
+msgid "Leave the opponent side of a scrim."
+msgstr "Sal del lado rival de una scrim."
+
+msgid "Close a scrim with its score."
+msgstr "Cierra una scrim con su marcador."
+
+msgid "Cancel a scrim you posted."
+msgstr "Cancela una scrim que hayas publicado."
+
+msgid "Attach an optional screenshot to a game."
+msgstr "Adjunta una captura opcional a una partida."
+
+msgid "Set the timezone for interpreting scrim times."
+msgstr "Define la zona horaria para interpretar las horas de las scrims."
+
+msgid "Only admins can change the timezone."
+msgstr "Solo los administradores pueden cambiar la zona horaria."
+
+msgid "The timezone is `{tz}`."
+msgstr "La zona horaria es `{tz}`."
+
+msgid "That timezone is not valid. Use an IANA name like `Europe/Madrid`."
+msgstr "Esa zona horaria no es válida. Usa un nombre IANA como `Europe/Madrid`."
+
+msgid "✅ Timezone set to `{tz}`."
+msgstr "✅ Zona horaria establecida a `{tz}`."
+
+msgid "**Scrims**\n`{create}` — publish a scrim.\n`{list}` — see the open scrims.\n`{info}` — details of one scrim.\n`{join}` / `{leave}` — sign up (with your role) or leave the opponent side.\n`{close}` — close it with a score.\n`{cancel}` — cancel it.\n`{photo}` — attach a screenshot of a game.\n`{team}` — manage teams."
+msgstr "**Scrims**\n`{create}` — publica una scrim.\n`{list}` — mira las scrims abiertas.\n`{info}` — detalles de una scrim.\n`{join}` / `{leave}` — apúntate (con tu rol) o sal del lado rival.\n`{close}` — ciérrala con el marcador.\n`{cancel}` — cancélala.\n`{photo}` — adjunta una captura de una partida.\n`{team}` — gestiona los equipos."
+
+msgid "ADC"
+msgstr "ADC"
+
+msgid "Jungle"
+msgstr "Jungla"
+
+msgid "Mid"
+msgstr "Mid"
+
+msgid "Pick your role (top, jungle, mid, adc or support)."
+msgstr "Elige tu rol (top, jungla, mid, adc o support)."
+
+msgid "Pick your side and role"
+msgstr "Elige tu lado y tu rol"
+
+msgid "Support"
+msgstr "Soporte"
+
+msgid "That role is already taken."
+msgstr "Ese rol ya está ocupado."
+
+msgid "This side is not open."
+msgstr "Este lado no está abierto."
+
+msgid "Top"
+msgstr "Top"
+
+msgid "Previous"
+msgstr "Anterior"
+
+msgid "Next"
+msgstr "Siguiente"
+
+msgid "Accounts"
+msgstr "Cuentas"
+
+msgid "Player identity"
+msgstr "Identidad del jugador"
+
+msgid "Aliases"
+msgstr "Alias"
+
+msgid "Name history (most recent)"
+msgstr "Historial de nombres (reciente)"
+
+msgid "Add account"
+msgstr "Añadir cuenta"
+
+msgid "Change Riot ID"
+msgstr "Cambiar Riot ID"
+
+msgid "Add alias"
+msgstr "Añadir alias"
+
+msgid "Remove alias"
+msgstr "Eliminar alias"
+
+msgid "Select an account"
+msgstr "Selecciona una cuenta"
+
+msgid "Set primary"
+msgstr "Marcar principal"
+
+msgid "Retire account"
+msgstr "Retirar cuenta"
+
+msgid "Full history"
+msgstr "Historial completo"
+
+msgid "This panel belongs to another player."
+msgstr "Este panel pertenece a otro jugador."
+
+msgid "Identity updated."
+msgstr "Identidad actualizada."
+
+msgid "Select an account first."
+msgstr "Selecciona una cuenta primero."
+
+msgid "Accounts page {page} · Names are player-declared, not verified"
+msgstr "Página {page} de cuentas · Nombres declarados, no verificados"
+
+msgid "Riot ID"
+msgstr "Riot ID"
+
+msgid "Alias"
+msgstr "Alias"
+
+msgid "This panel is no longer available. Open a new one."
+msgstr "Este panel ya no está disponible. Abre uno nuevo."
+
+msgid "Primary"
+msgstr "Principal"
+
+msgid "Alternative"
+msgstr "Alternativa"
+
+msgid "Account name history · {page}"
+msgstr "Historial de nombres · {page}"
+
+msgid "That Riot ID or alias is already registered. Contact staff if needed."
+msgstr "Ese Riot ID o alias ya está registrado. Contacta con el staff si hace falta."
+
+msgid "Could not update your identity. Please try again or contact staff."
+msgstr "No se pudo actualizar tu identidad. Inténtalo de nuevo o contacta con el staff."
+
+msgid "Could not load your profile. Please try again."
+msgstr "No se pudo cargar tu perfil. Inténtalo de nuevo."
+
+msgid "✅ Scrim matched, but I could not create a private thread. Please contact the staff."
+msgstr "✅ Scrim emparejada, pero no pude crear un hilo privado. Contacta con el staff."
+
+msgid "Account updated; its previous name was retained."
+msgstr "Cuenta actualizada; se ha conservado el nombre anterior."
+
+msgid "Primary account updated."
+msgstr "Cuenta principal actualizada."
+
+msgid "Account retired."
+msgstr "Cuenta retirada."
+
+msgid "Alias added."
+msgstr "Alias añadido."
+
+msgid "Alias removed."
+msgstr "Alias eliminado."
+
+msgid "Your identity"
+msgstr "Tu identidad"
+
+msgid "Account name history"
+msgstr "Historial de nombres de cuentas"
+
+msgid "Only the participants or the staff can cancel this scrim."
+msgstr "Solo los participantes o el staff pueden cancelar esta scrim."
+
+msgid "Use an identity subcommand to manage your accounts."
+msgstr "Usa un subcomando de identidad para gestionar tus cuentas."
+
+msgid "Use the slash command to open the private identity panel."
+msgstr "Usa el comando de barra para abrir el panel privado de identidad."
+
+msgid "No private scrim thread is available. Contact staff before uploading a screenshot."
+msgstr "No hay un hilo privado de scrim disponible. Contacta con el staff antes de subir una captura."
+
+msgid "Enter a valid Riot ID in the form Name#Tag."
+msgstr "Introduce un Riot ID válido con el formato Nombre#Etiqueta."
+
+msgid "That Riot ID is already registered in this server. Contact staff if this is incorrect."
+msgstr "Ese Riot ID ya está registrado en este servidor. Contacta con el staff si es incorrecto."
+
+msgid "Account added (ID: {id})."
+msgstr "Cuenta añadida (ID: {id})."
+
+msgid "Account not found or Riot ID invalid."
+msgstr "Cuenta no encontrada o Riot ID inválido."
+
+msgid "Account not found."
+msgstr "Cuenta no encontrada."
+
+msgid "Account not found"
+msgstr "Cuenta no encontrada"
+
+msgid "Alias is invalid or already exists."
+msgstr "El alias no es válido o ya existe."
+
+msgid "Alias not found."
+msgstr "Alias no encontrado."
+
+msgid "Alias not found"
+msgstr "Alias no encontrado"
+
+msgid "Invalid name"
+msgstr "Nombre no válido"
+
+msgid "Riot ID must contain a name and a tag separated by #"
+msgstr "El Riot ID debe contener un nombre y una etiqueta separados por #"
+
+msgid "Only the captain can manage this team."
+msgstr "Solo el capitán puede gestionar este equipo."
+
+msgid "You are no longer the captain of this team."
+msgstr "Ya no eres el capitán de este equipo."
+
+msgid "Manage your declared League of Legends identities."
+msgstr "Gestiona tus identidades declaradas de League of Legends."
+
+msgid "Add a Riot ID to your profile."
+msgstr "Añade un Riot ID a tu perfil."
+
+msgid "Open your private identity panel."
+msgstr "Abre tu panel privado de identidad."
+
+msgid "Update an account's Riot ID without changing its identity."
+msgstr "Actualiza el Riot ID de una cuenta sin cambiar su identidad."
+
+msgid "Choose your primary account."
+msgstr "Elige tu cuenta principal."
+
+msgid "Retire an account while preserving its historical names."
+msgstr "Retira una cuenta conservando su historial de nombres."
+
+msgid "Add a declared alias."
+msgstr "Añade un alias declarado."
+
+msgid "Remove a declared alias."
+msgstr "Elimina un alias declarado."
+
+msgid "Show your declared accounts and aliases."
+msgstr "Muestra tus cuentas y alias declarados."
+
+msgid "**Scrims**\n`{create}` — publish a scrim.\n`{list}` — see the open scrims.\n`{info}` — details of one scrim.\n`{join}` / `{leave}` — sign up (with your role) or leave the opponent side.\n`{close}` — close it with a score.\n`{cancel}` — cancel it.\n`{photo}` — attach a screenshot of a game.\n`{team}` — manage teams.\n`{identity}` — manage player identity."
+msgstr "**Scrims**\n`{create}` — publica una scrim.\n`{list}` — muestra las scrims abiertas.\n`{info}` — consulta una scrim.\n`{join}` / `{leave}` — apúntate o sal.\n`{close}` — cierra con marcador.\n`{cancel}` — cancela la scrim.\n`{photo}` — adjunta una captura.\n`{team}` — gestiona equipos.\n`{identity}` — gestiona tu identidad."
+
+msgid "Accept training"
+msgstr "Aceptar Scrim"
+
+msgid "Save player"
+msgstr "Guardar jugador"
+
+msgid "Start game"
+msgstr "Iniciar partida"
+
+msgid "Edit lineup"
+msgstr "Editar alineación"
+
+msgid "Record result"
+msgstr "Registrar resultado"
+
+msgid "Play another"
+msgstr "Jugar otra"
+
+msgid "Accept another"
+msgstr "Aceptar otra"
+
+msgid "Decline"
+msgstr "Rechazar"
+
+msgid "Record training result"
+msgstr "Registrar resultado"
+
+msgid "Winning side (A or B)"
+msgstr "Lado ganador (A o B)"
+
+msgid "Choose a position"
+msgstr "Elige una posición"
+
+msgid "Choose a player"
+msgstr "Elige un jugador"
+
+msgid "This selection belongs to another player."
+msgstr "Esta selección pertenece a otro jugador."
+
+msgid "Choose a player and position for your side."
+msgstr "Elige un jugador y una posición para tu lado."
+
+msgid "Choose a position and a player."
+msgstr "Elige una posición y un jugador."
+
+msgid "Only an encounter representative can do this"
+msgstr "Solo un representante del encuentro puede hacerlo"
+
+msgid "Start must be in the future"
+msgstr "La hora debe ser futura"
+
+msgid "Encounter not found"
+msgstr "Encuentro no encontrado"
+
+msgid "Invalid blue side"
+msgstr "Lado azul no válido"
+
+msgid "Invalid lineup slot"
+msgstr "Hueco de alineación no válido"
+
+msgid "Invalid winner"
+msgstr "Ganador no válido"
+
+msgid "Proposal must expire in the future"
+msgstr "La propuesta debe caducar en el futuro"
+
+msgid "Invalid statistics"
+msgstr "Estadísticas no válidas"
+
+msgid "Training database schema is newer than this cog"
+msgstr "La base de Scrims es más reciente que este cog"
+
+msgid "Publication not found"
+msgstr "Publicación no encontrada"
+
+msgid "Publication is not open"
+msgstr "La publicación no está abierta"
+
+msgid "Only the author or staff can cancel this publication"
+msgstr "Solo el autor o el staff pueden cancelar esta publicación"
+
+msgid "A representative cannot accept their own publication"
+msgstr "Un representante no puede aceptar su propia publicación"
+
+msgid "Encounter unavailable or already has a thread"
+msgstr "El encuentro no está disponible o ya tiene hilo"
+
+msgid "Encounter is closed"
+msgstr "El encuentro está cerrado"
+
+msgid "Game is not being prepared"
+msgstr "La partida no está en preparación"
+
+msgid "Only your own side can be edited"
+msgstr "Solo puedes editar tu propio lado"
+
+msgid "Both lineups must have five players"
+msgstr "Ambas alineaciones deben tener cinco jugadores"
+
+msgid "Game is not available for a result"
+msgstr "La partida no admite un resultado"
+
+msgid "A correction reason is required"
+msgstr "Se necesita un motivo de corrección"
+
+msgid "Finish the current game first"
+msgstr "Termina primero la partida actual"
+
+msgid "Proposal is not active"
+msgstr "La propuesta no está activa"
+
+msgid "Game not found"
+msgstr "Partida no encontrada"
+
+msgid "Lineup slot not found"
+msgstr "Hueco de alineación no encontrado"
+
+msgid "Both sides must accept another game"
+msgstr "Ambos lados deben aceptar otra partida"
+
+msgid "Another game is already active"
+msgstr "Ya hay otra partida activa"
+
+msgid "A player cannot occupy multiple slots"
+msgstr "Un jugador no puede ocupar varios puestos"
+
+msgid "Only staff can correct a result"
+msgstr "Solo el staff puede corregir un resultado"
+
+msgid "A proposal already exists"
+msgstr "Ya existe una propuesta"
+
+msgid "Use this in the private training thread."
+msgstr "Usa esto en el hilo privado de la Scrim."
+
+msgid "No game is in progress"
+msgstr "No hay una partida en curso"
+
+msgid "Game is no longer current"
+msgstr "La partida ya no es la actual"
+
+msgid "No game is in preparation"
+msgstr "No hay una partida en preparación"
+
+msgid "Choose a server member"
+msgstr "Elige un miembro del servidor"
+
+msgid "Game started."
+msgstr "Partida iniciada."
+
+msgid "Publication channel not found"
+msgstr "No se encuentra el canal de la publicación"
+
+msgid "Invalid history page"
+msgstr "Página del historial no válida"
+
+msgid "A private training thread is required"
+msgstr "Se necesita un hilo privado de Scrim"
+
+msgid "Use an HTTPS image URL"
+msgstr "Usa una URL de imagen HTTPS"
+
+msgid "Only participants or staff can add screenshots"
+msgstr "Solo participantes o staff pueden añadir capturas"
+
+msgid "Statistics cannot be negative"
+msgstr "Las estadísticas no pueden ser negativas"
+
+msgid "Training search published."
+msgstr "Búsqueda de Scrim publicada."
+
+msgid "Another game was proposed. The other side can accept or decline."
+msgstr "Se ha propuesto otra partida. El otro lado puede aceptar o rechazar."
+
+msgid "Use the training subcommands in the private encounter thread."
+msgstr "Usa los subcomandos de Scrim en el hilo privado del encuentro."
+
+msgid "Blue side updated."
+msgstr "Lado azul actualizado."
+
+msgid "Screenshot saved."
+msgstr "Captura guardada."
+
+msgid "Statistics saved."
+msgstr "Estadísticas guardadas."
+
+msgid "No active proposal"
+msgstr "No hay una propuesta activa"
+
+msgid "Invalid training action"
+msgstr "Acción de Scrim no válida"
+
+msgid "Could not publish training search. Contact staff."
+msgstr "No se pudo publicar la búsqueda. Contacta con el staff."
+
+msgid "Training #{id} · {start}"
+msgstr "Scrim #{id} · {start}"
+
+msgid "Training encounter #{id}"
+msgstr "Encuentro de Scrim #{id}"
+
+msgid "Representatives: {a} and {b}. Use /scrims training slot to set lineups. Each game is independent."
+msgstr "Representantes: {a} y {b}. Usa /scrims training slot para configurar alineaciones. Cada partida es independiente."
+
+msgid "Training matched: <#{thread}> · game #{game}."
+msgstr "Scrim emparejado: <#{thread}> · partida #{game}."
+
+msgid "Could not update training."
+msgstr "No se pudo actualizar el Scrim."
+
+msgid "Could not load training."
+msgstr "No se pudo cargar el Scrim."
+
+msgid "Result recorded for game #{id}."
+msgstr "Resultado registrado para la partida #{id}."
+
+msgid "Lineup saved, but the player could not be added to the thread."
+msgstr "Alineación guardada, pero no se pudo añadir al jugador al hilo."
+
+msgid "Lineup updated for game #{id}."
+msgstr "Alineación actualizada para la partida #{id}."
+
+msgid "Proposal: {status}."
+msgstr "Propuesta: {status}."
+
+msgid "Training thread: <#{id}>."
+msgstr "Hilo de Scrim: <#{id}>."
+
+msgid "Could not open private training thread."
+msgstr "No se pudo abrir el hilo privado de Scrim."
+
+msgid "Prepare game #{id}."
+msgstr "Prepara la partida #{id}."
+
+msgid "Game {number} · {status} · winner: {winner}"
+msgstr "Partida {number} · {status} · ganador: {winner}"
+
+msgid "Blue: {side}"
+msgstr "Azul: {side}"
+
+msgid "Screenshots: {count}"
+msgstr "Capturas: {count}"
+
+msgid "Page {page}"
+msgstr "Página {page}"
+
+msgid "Game #{id}"
+msgstr "Partida #{id}"
+
+msgid "Could not save screenshot."
+msgstr "No se pudo guardar la captura."
+
+msgid "Training search #{id}"
+msgstr "Búsqueda de Scrim #{id}"
+
+msgid "{side} is looking for {rival} · {time}"
+msgstr "{side} busca {rival} · {time}"
+
+msgid "Both sides accepted. Prepare game #{id}."
+msgstr "Ambos lados han aceptado. Prepara la partida #{id}."
+
+msgid "Training matched, but the private thread could not be created. Use /scrims training thread with encounter ID {id}."
+msgstr "Scrim emparejado, pero no se pudo crear el hilo privado. Usa /scrims training thread con el ID de encuentro {id}."
+
+msgid "Training search cancelled."
+msgstr "Búsqueda de Scrim cancelada."
+
+msgid "Publish a training search."
+msgstr "Publica una búsqueda de Scrim."
+
+msgid "Manage individual training games."
+msgstr "Gestiona partidas individuales de Scrim."
+
+msgid "Recover a missing private training thread."
+msgstr "Recupera un hilo privado de Scrim."
+
+msgid "Cancel an open training publication."
+msgstr "Cancela una publicación de Scrim abierta."
+
+msgid "Set a player and position for your side's current game."
+msgstr "Configura un jugador y una posición para tu lado."
+
+msgid "Set the blue side for the game being prepared (A or B)."
+msgstr "Establece el lado azul para la partida en preparación (A o B)."
+
+msgid "Prepare the next accepted training game."
+msgstr "Prepara la siguiente partida de Scrim aceptada."
+
+msgid "Start a game or manage a continuation proposal."
+msgstr "Inicia una partida o gestiona una propuesta de continuación."
+
+msgid "Show individual games in this training encounter."
+msgstr "Muestra las partidas individuales del encuentro."
+
+msgid "Staff: correct the result of a training game."
+msgstr "Staff: corrige el resultado de una partida."
+
+msgid "Record the current game's winning side (A or B)."
+msgstr "Registra el lado ganador de la partida actual (A o B)."
+
+msgid "Attach an image URL to a game in this private encounter."
+msgstr "Adjunta una URL de imagen a una partida de este encuentro privado."
+
+msgid "Record visible player statistics for a training game."
+msgstr "Registra las estadísticas visibles de una partida de Scrim."
+
+msgid "Side A: {a} · Side B: {b}. Use /scrims training slot to set lineups. Each game is independent."
+msgstr "Lado A: {a} · Lado B: {b}. Usa /scrims training slot para configurar alineaciones. Cada partida es independiente."
+
+msgid "Matched. A private thread is being prepared."
+msgstr "Emparejado. Se está preparando un hilo privado."
+
+msgid "A cancellation reason is required"
+msgstr "Se necesita un motivo de cancelación"
+
+msgid "Game cannot be cancelled"
+msgstr "No se puede cancelar la partida"
+
+msgid "Game cancelled without a winner."
+msgstr "Partida cancelada sin ganador."
+
+msgid "Cancel the current training game without a winner."
+msgstr "Cancela la partida actual sin ganador."
+
+msgid "Choose your side and position"
+msgstr "Elige tu lado y posición"
+
+msgid "This side is reserved for a team"
+msgstr "Este lado está reservado para un equipo"
+
+msgid "Player or position is already signed up"
+msgstr "El jugador o la posición ya están apuntados"
+
+msgid "You are not signed up"
+msgstr "No estás apuntado"
+
+msgid "You joined the training search."
+msgstr "Te has apuntado a la búsqueda de Scrim."
+
+msgid "You left the training search."
+msgstr "Has salido de la búsqueda de Scrim."
+
+msgid "Side {side}"
+msgstr "Lado {side}"
+
+msgid "Statistics require a started game"
+msgstr "Las estadísticas requieren una partida iniciada"
+
+msgid "Side A wins"
+msgstr "Gana el lado A"
+
+msgid "Side B wins"
+msgstr "Gana el lado B"
+
+msgid "Invalid representative"
+msgstr "Representante no válido"
+
+msgid "Publication author is unavailable"
+msgstr "El autor de la publicación no está disponible"
+
+msgid "Encounter needs both representatives"
+msgstr "El encuentro necesita ambos representantes"
+
+msgid "Representatives must be different"
+msgstr "Los representantes deben ser distintos"
+
+msgid "Proposal belongs to an earlier game"
+msgstr "La propuesta pertenece a una partida anterior"
+
+msgid "This control is outdated"
+msgstr "Este control está desactualizado"
+
+msgid "Continuation timeout updated."
+msgstr "Plazo de continuación actualizado."
+
+msgid "Choose the winning side."
+msgstr "Elige el lado ganador."
+
+msgid "Lineup confirmed. Waiting for the other side."
+msgstr "Alineación confirmada. Esperando al otro lado."
+
+msgid "Encounter closed; pending results are retained."
+msgstr "Encuentro cerrado; se conservan los resultados pendientes."
+
+msgid "Training controls restored."
+msgstr "Controles de la Scrim restaurados."
+
+msgid "Encounter reopened. Use the thread command if the thread is missing."
+msgstr "Encuentro reabierto. Usa el comando de hilo si no está disponible."
+
+msgid "Only staff can replace a representative."
+msgstr "Solo el staff puede reemplazar a un representante."
+
+msgid "Representative updated. Reopen or recover the thread if necessary."
+msgstr "Representante actualizado. Reabre o recupera el hilo si es necesario."
+
+msgid "Only admins can change this setting."
+msgstr "Solo los administradores pueden cambiar este ajuste."
+
+msgid "Timeout must be between 1 and 1440 minutes."
+msgstr "El plazo debe estar entre 1 y 1440 minutos."
+
+msgid "Teams"
+msgstr "Equipos"
+
+msgid "Lineup saved, but thread access could not be updated. Contact staff."
+msgstr "Alineación guardada, pero no se pudo actualizar el acceso al hilo. Contacta con el staff."
+
+msgid "Finish encounter"
+msgstr "Finalizar encuentro"
+
+msgid "Clear a position on your side of the current lineup."
+msgstr "Libera una posición de tu lado en la alineación actual."
+
+msgid "Finish this encounter while retaining pending results."
+msgstr "Finaliza el encuentro conservando los resultados pendientes."
+
+msgid "Restore controls for the current training game or proposal."
+msgstr "Restaura los controles de la partida o propuesta actual."
+
+msgid "Reopen an abandoned encounter."
+msgstr "Reabre un encuentro abandonado."
+
+msgid "Staff: replace an encounter representative."
+msgstr "Staff: reemplaza a un representante del encuentro."
+
+msgid "Set continuation proposal timeout in minutes."
+msgstr "Configura el plazo de continuación en minutos."
+
+msgid "Confirm result"
+msgstr "Confirmar resultado"
+
+msgid "Dispute result"
+msgstr "Impugnar resultado"
+
+msgid "Only match participants may report results"
+msgstr "Solo los participantes pueden declarar resultados"
+
+msgid "Both lineups must have five distinct players"
+msgstr "Ambas alineaciones deben tener cinco jugadores distintos"
+
+msgid "Winner and reason are required"
+msgstr "Se necesitan ganador y motivo"
+
+msgid "Invalid match mode"
+msgstr "Modalidad no válida"
+
+msgid "A result is already pending or finished"
+msgstr "Ya hay un resultado pendiente o finalizado"
+
+msgid "This result proposal is no longer active"
+msgstr "Esta propuesta de resultado ya no está activa"
+
+msgid "Only the opposing side can confirm or dispute"
+msgstr "Solo el equipo contrario puede confirmar o impugnar"
+
+msgid "Idempotency key already used"
+msgstr "La clave de operación ya está en uso"
+
+msgid "Invalid lineup"
+msgstr "Alineación no válida"
+
+msgid "Screenshot message already used"
+msgstr "La captura ya está asociada a otra operación"
+
+msgid "Scrims"
+msgstr "Scrims"
+
+msgid "Inhouses"
+msgstr "Inhouses"
+
+msgid "No result is awaiting confirmation"
+msgstr "No hay ningún resultado pendiente de confirmación"
+
+msgid "Result proposed; awaiting the opposing side."
+msgstr "Resultado propuesto; esperando al equipo contrario."
+
+msgid "Result proposed. The opposing side must confirm or dispute."
+msgstr "Resultado propuesto. El equipo contrario debe confirmar o impugnar."
+
+msgid "Result controls restored."
+msgstr "Controles del resultado restaurados."
+
+msgid "Result confirmed."
+msgstr "Resultado confirmado."
+
+msgid "Result disputed; staff must resolve it."
+msgstr "Resultado impugnado; el staff debe resolverlo."
+
+msgid "Match profile · {name}"
+msgstr "Perfil de partidas · {name}"
+
+msgid "Show match history by mode for a player."
+msgstr "Muestra el historial por modalidad de un jugador."
+
+msgid "Restore controls for a pending result after a restart."
+msgstr "Restaura los controles de un resultado pendiente tras un reinicio."
+
+msgid "Side {side} is proposed as winner. The opposing side must confirm or dispute."
+msgstr "Se propone al lado {side} como ganador. El equipo contrario debe confirmar o impugnar."
+
+msgid "Wins: {wins} · Losses: {losses}"
+msgstr "Victorias: {wins} · Derrotas: {losses}"
+
+msgid "Accept duo"
+msgstr "Aceptar dúo"
+
+msgid "Allow Fill: off"
+msgstr "Rellenar: desactivado"
+
+msgid "Allow Fill: on"
+msgstr "Rellenar: activado"
+
+msgid "Check the ready timeout and test mode."
+msgstr "Comprueba el plazo de confirmación y el modo de prueba."
+
+msgid "Choose a primary position."
+msgstr "Elige una posición principal."
+
+msgid "Choose your duo"
+msgstr "Elige tu dúo"
+
+msgid "Configure queue"
+msgstr "Configurar cola"
+
+msgid "Create an inhouse queue"
+msgstr "Crear una cola de inhouse"
+
+msgid "Create queue"
+msgstr "Crear cola"
+
+msgid "Decline duo"
+msgstr "Rechazar dúo"
+
+msgid "Fill"
+msgstr "Cualquier posición"
+
+msgid "Invite duo"
+msgstr "Invitar a dúo"
+
+msgid "Join / change positions"
+msgstr "Unirse / cambiar posiciones"
+
+msgid "Join queue"
+msgstr "Unirse a la cola"
+
+msgid "Leave queue"
+msgstr "Salir de la cola"
+
+msgid "No secondary"
+msgstr "Sin secundaria"
+
+msgid "Primary position"
+msgstr "Posición principal"
+
+msgid "Queue name"
+msgstr "Nombre de la cola"
+
+msgid "Queue: {name} · ready: {seconds}s · test: {test}"
+msgstr "Cola: {name} · confirmación: {seconds}s · prueba: {test}"
+
+msgid "Ready"
+msgstr "Listo"
+
+msgid "Ready check seconds (30–1800)"
+msgstr "Confirmación en segundos (30–1800)"
+
+msgid "Secondary position"
+msgstr "Posición secundaria"
+
+msgid "Test mode: yes or no"
+msgstr "Modo de prueba: sí o no"
+
+msgid "This setup belongs to another user."
+msgstr "Esta configuración pertenece a otro usuario."
+
+msgid "Choose a player already waiting in this queue."
+msgstr "Elige a un jugador que espere en esta cola."
+
+msgid "Choose your positions, then join."
+msgstr "Elige tus posiciones y únete."
+
+msgid "Could not create the queue. Check permissions."
+msgstr "No se pudo crear la cola. Comprueba los permisos."
+
+msgid "Could not send the duo invitation."
+msgstr "No se pudo enviar la invitación de dúo."
+
+msgid "Could not update the match."
+msgstr "No se pudo actualizar la partida."
+
+msgid "Could not update the queue."
+msgstr "No se pudo actualizar la cola."
+
+msgid "Duo invitation sent."
+msgstr "Invitación de dúo enviada."
+
+msgid "Duo invitation updated."
+msgstr "Invitación de dúo actualizada."
+
+msgid "Inhouse match #{id}"
+msgstr "Partida inhouse #{id}"
+
+msgid "Inhouse · {name}"
+msgstr "Inhouse · {name}"
+
+msgid "Match created, but lobby setup failed. Use /inhouse lobby {id}."
+msgstr "Partida creada, pero no se pudo abrir el lobby. Usa /inhouse lobby {id}."
+
+msgid "Match ready: <#{thread}>."
+msgstr "Partida preparada: <#{thread}>."
+
+msgid "Need {count} more players."
+msgstr "Faltan {count} jugadores."
+
+msgid "Only admins can manage queues."
+msgstr "Solo los administradores pueden gestionar colas."
+
+msgid "Players"
+msgstr "Jugadores"
+
+msgid "Queue #{id} created."
+msgstr "Cola #{id} creada."
+
+msgid "Queue #{id} · All players currently have equal rating"
+msgstr "Cola #{id} · Todos los jugadores tienen la misma valoración actualmente"
+
+msgid "Queue channel not found."
+msgstr "No se encontró el canal de la cola."
+
+msgid "Queue not found."
+msgstr "No se encontró la cola."
+
+msgid "Queue preferences saved."
+msgstr "Preferencias de cola guardadas."
+
+msgid "Queue status"
+msgstr "Estado de la cola"
+
+msgid "Ready check #{id}"
+msgstr "Confirmación #{id}"
+
+msgid "Ready check cancelled."
+msgstr "Confirmación cancelada."
+
+msgid "Still needed: {roles}"
+msgstr "Faltan posiciones: {roles}"
+
+msgid "Test mode · excluded from profiles"
+msgstr "Modo de prueba · excluido de perfiles"
+
+msgid "Waiting for a compatible 5v5; positions or duos may conflict."
+msgstr "Esperando un 5 contra 5 compatible; puede haber conflictos de posiciones o dúos."
+
+msgid "You are ready."
+msgstr "Has confirmado."
+
+msgid "You left the queue."
+msgstr "Has salido de la cola."
+
+msgid "{count}/10 ready · deadline <t:{deadline}:R>"
+msgstr "{count}/10 listos · plazo <t:{deadline}:R>"
+
+msgid "{players}\nConfirm before <t:{deadline}:R>."
+msgstr "{players}\nConfirma antes de <t:{deadline}:R>."
+
+msgid "{player}, {inviter} invited you to duo."
+msgstr "{player}, {inviter} te invita a jugar en dúo."
+
+msgid "{status} · {count} waiting · ready check {seconds}s"
+msgstr "{status} · {count} en espera · confirmación {seconds}s"
+
+msgid "Could not open private inhouse lobby."
+msgstr "No se pudo abrir el lobby privado."
+
+msgid "Could not restore the queue message."
+msgstr "No se pudo restaurar el mensaje de la cola."
+
+msgid "Inhouse history"
+msgstr "Historial de inhouses"
+
+msgid "Inhouse queues"
+msgstr "Colas de inhouse"
+
+msgid "Only staff can void a started game"
+msgstr "Solo el equipo de moderación puede anular una partida iniciada"
+
+msgid "Queue message restored."
+msgstr "Mensaje de la cola restaurado."
+
+msgid "Queue settings updated."
+msgstr "Configuración de cola actualizada."
+
+msgid "Reservation #{id} · {status} · use /inhouse lobby {id} when started"
+msgstr "Reserva #{id} · {status} · usa /inhouse lobby {id} cuando empiece"
+
+msgid "Set up an inhouse queue in {channel}."
+msgstr "Configura una cola de inhouse en {channel}."
+
+msgid "Use /inhouse setup to create a queue, or use its buttons to join."
+msgstr "Usa /inhouse setup para crear una cola o sus botones para unirte."
+
+msgid "Use the slash command to open the setup wizard."
+msgstr "Usa el comando de barra para abrir el asistente."
+
+msgid "Your active inhouses"
+msgstr "Tus inhouses activas"
+
+msgid "A player is already in an active inhouse"
+msgstr "Un jugador ya participa en una inhouse activa"
+
+msgid "Both players must be waiting without a duo"
+msgstr "Ambos jugadores deben estar en espera y sin dúo"
+
+msgid "Choose another player"
+msgstr "Elige a otro jugador"
+
+msgid "Duo invitation is not available"
+msgstr "La invitación de dúo no está disponible"
+
+msgid "Invalid position preferences"
+msgstr "Preferencias de posición no válidas"
+
+msgid "Invalid queue settings"
+msgstr "Configuración de cola no válida"
+
+msgid "Lobby is already linked or unavailable"
+msgstr "El lobby ya está vinculado o no está disponible"
+
+msgid "Lobby message is already linked or unavailable"
+msgstr "El mensaje del lobby ya está vinculado o no está disponible"
+
+msgid "Match creation is unavailable"
+msgstr "La creación de partidas no está disponible"
+
+msgid "Queue is closed"
+msgstr "La cola está cerrada"
+
+msgid "Queue not found"
+msgstr "No se encontró la cola"
+
+msgid "Queue schema is newer than this cog"
+msgstr "El esquema de colas es más reciente que este cog"
+
+msgid "Ready check is no longer active"
+msgstr "La confirmación ya no está activa"
+
+msgid "Ready check not found"
+msgstr "No se encontró la confirmación"
+
+msgid "Ready timeout must be between 30 and 1800 seconds"
+msgstr "El plazo debe estar entre 30 y 1800 segundos"
+
+msgid "Specify a queue ID when this channel has zero or multiple queues"
+msgstr "Indica el ID de la cola cuando el canal tenga cero o varias colas"
+
+msgid "You are already in an active inhouse"
+msgstr "Ya participas en una inhouse activa"
+
+msgid "You are already waiting in another queue"
+msgstr "Ya esperas en otra cola"
+
+msgid "You are not in this ready check"
+msgstr "No participas en esta confirmación"
+
+msgid "You are not waiting in this queue"
+msgstr "No estás esperando en esta cola"
+
+msgid "And {count} more players."
+msgstr "Y {count} jugadores más."
+
+msgid "Player removed from queue."
+msgstr "Jugador retirado de la cola."
+
+msgid "Leave duo"
+msgstr "Dejar dúo"
+
+msgid "Duo dissolved; you are waiting alone."
+msgstr "Dúo disuelto; sigues en la cola en solitario."
+
+msgid "waiting for duo"
+msgstr "esperando al compañero"
+
+msgid "You do not have a duo in this queue"
+msgstr "No tienes dúo en esta cola"
+
+msgid "Queue changed during matchmaking; retry"
+msgstr "La cola ha cambiado durante la búsqueda; inténtalo de nuevo"
+
+msgid "Ratings changed during matchmaking; retry"
+msgstr "Las puntuaciones han cambiado durante la búsqueda; inténtalo de nuevo"
+
+msgid "Queue #{id} · Scope {scope}"
+msgstr "Cola #{id} · Ámbito {scope}"
+
+msgid "🏆 Inhouse leaderboard"
+msgstr "🏆 Clasificación de inhouses"
+
+msgid "No competitive games yet."
+msgstr "Todavía no hay partidas competitivas."
+
+msgid "Scope {scope} · Page {page}"
+msgstr "Ámbito {scope} · Página {page}"
+
+msgid "🏆 Inhouse result #{id}"
+msgstr "🏆 Resultado de inhouse #{id}"
+
+msgid "Winner: team {side}"
+msgstr "Ganador: equipo {side}"
+
+msgid "Team {side}"
+msgstr "Equipo {side}"
+
+msgid "Inhouse profile · {name}"
+msgstr "Perfil de inhouse · {name}"
+
+msgid "**{rating:.0f} MMR** · {games} games\n{wins} wins · {losses} losses · {rate:.1f}% win rate\nStreak: {streak:+d}"
+msgstr "**{rating:.0f} MMR** · {games} partidas\n{wins} victorias · {losses} derrotas · {rate:.1f}% de victorias\nRacha: {streak:+d}"
+
+msgid "Recent rating changes"
+msgstr "Cambios recientes de puntuación"
+
+msgid "Scope {scope}"
+msgstr "Ámbito {scope}"
+
+msgid "Leaderboard posted."
+msgstr "Clasificación publicada."
+
+msgid "Could not post leaderboard."
+msgstr "No se pudo publicar la clasificación."
+
+msgid "Rating scope updated for future games."
+msgstr "Ámbito de puntuación actualizado para las próximas partidas."
+
+msgid "Could not update rating settings."
+msgstr "No se pudo actualizar la configuración de puntuación."
+
+msgid "Rating rules saved for future games."
+msgstr "Reglas de puntuación guardadas para las próximas partidas."
+
+msgid "Leaderboard removed."
+msgstr "Clasificación retirada."
+
+msgid "Leaderboard not found."
+msgstr "No se encontró la clasificación."
+
+msgid "Result voided by staff."
+msgstr "Resultado anulado por el equipo de moderación."
+
+msgid "Ready check ended."
+msgstr "La confirmación ha finalizado."
+
+msgid "Participation is temporarily suspended"
+msgstr "La participación está suspendida temporalmente"
+
+msgid "A lineup contains a suspended player"
+msgstr "Una alineación contiene un jugador suspendido"
+
+msgid "Only staff can manage suspensions."
+msgstr "Solo el equipo de moderación puede gestionar suspensiones."
+
+msgid "Suspension #{id} created."
+msgstr "Suspensión #{id} creada."
+
+msgid "Could not create suspension."
+msgstr "No se pudo crear la suspensión."
+
+msgid "Suspension revoked."
+msgstr "Suspensión revocada."
+
+msgid "Could not revoke suspension."
+msgstr "No se pudo revocar la suspensión."
+
+msgid "You cannot moderate this member."
+msgstr "No puedes moderar a este miembro."
+
+msgid "This user already belongs to a team."
+msgstr "Este usuario ya pertenece a un equipo."
+
+msgid "This member is not in this team."
+msgstr "Este miembro no pertenece a este equipo."
+
+msgid "Invalid team action"
+msgstr "Acción de equipo no válida"
+
+msgid "A team with this name already exists."
+msgstr "Ya existe un equipo con ese nombre."
+
+msgid "A team with this tag already exists."
+msgstr "Ya existe un equipo con esa etiqueta."
+
+msgid "Could not update the team."
+msgstr "No se pudo actualizar el equipo."
+
+msgid "Only staff can manage identities."
+msgstr "Solo el equipo de moderación puede gestionar identidades."
+
+msgid "Could not update the identity; check the action and conflicts."
+msgstr "No se pudo actualizar la identidad; revisa la acción y los conflictos."
+
+msgid "Only admins can manage teams."
+msgstr "Solo los administradores pueden gestionar equipos."
+
+msgid "Team updated."
+msgstr "Equipo actualizado."
+
+msgid "Queue changed during recovery; retry"
+msgstr "La cola ha cambiado durante la recuperación; inténtalo de nuevo"
+
+msgid "Use a rating verification or repair subcommand."
+msgstr "Usa un subcomando de verificación o reparación de puntuaciones."
+
+msgid "Only admins can manage rating settings."
+msgstr "Solo los administradores pueden gestionar las puntuaciones."
+
+msgid "Rating verification passed."
+msgstr "La verificación de puntuaciones ha sido correcta."
+
+msgid "Rating verification found differences."
+msgstr "La verificación de puntuaciones ha encontrado diferencias."
+
+msgid "Could not verify the rating scope."
+msgstr "No se pudo verificar el ámbito de puntuación."
+
+msgid "Confirm the full rating rebuild."
+msgstr "Confirma la reconstrucción completa de puntuaciones."
+
+msgid "Rating scope rebuilt."
+msgstr "Ámbito de puntuación reconstruido."
+
+msgid "Could not repair the rating scope."
+msgstr "No se pudo reparar el ámbito de puntuación."
+
+msgid "Result saved, but some Discord messages could not be updated."
+msgstr "Resultado guardado, pero no se pudieron actualizar algunos mensajes de Discord."
+
+msgid "Queue settings saved, but some Discord messages could not be updated."
+msgstr "Configuración guardada, pero no se pudieron actualizar algunos mensajes de Discord."
+
+msgid "ArenCup drafts are optional. Ask an administrator to configure them."
+msgstr "Los drafts de ArenCup son opcionales. Solicita a un administrador que los configure."
+
+msgid "Only the bot owner can authorize an ArenCup organization."
+msgstr "Solo el propietario del bot puede autorizar una organización de ArenCup."
+
+msgid "Could not authorize the organization. Check the shared token and its scope."
+msgstr "No se pudo autorizar la organización. Comprueba el token compartido y su alcance."
+
+msgid "Organization authorized. An administrator can configure drafts."
+msgstr "Organización autorizada. Un administrador puede configurar los drafts."
+
+msgid "Could not configure ArenCup. Check the owner authorization, token scope and configuration."
+msgstr "No se pudo configurar ArenCup. Comprueba la autorización del propietario, el alcance del token y la configuración."
+
+msgid "ArenCup configuration saved. Enable the desired modes and queues separately."
+msgstr "Configuración de ArenCup guardada. Activa los modos y las colas deseadas por separado."
+
+msgid "Choose scrim or inhouse and configure ArenCup first."
+msgstr "Elige scrim o inhouse y configura ArenCup primero."
+
+msgid "ArenCup mode updated."
+msgstr "Modo de ArenCup actualizado."
+
+msgid "ArenCup queue setting updated."
+msgstr "Configuración de la cola de ArenCup actualizada."
+
+msgid "Use the slash command to receive the link privately."
+msgstr "Usa el comando de barra para recibir el enlace de forma privada."
+
+msgid "Draft link unavailable or you do not have permission. Try again later."
+msgstr "El enlace del draft no está disponible o no tienes permiso. Inténtalo de nuevo más tarde."
+
+msgid "Your ArenCup link: {link}"
+msgstr "Tu enlace de ArenCup: {link}"
+
+msgid "ArenCup champions"
+msgstr "Campeones en ArenCup"
+
+msgid "No draft statistics yet."
+msgstr "Todavía no hay estadísticas de drafts."
+
+msgid "Only moderators can recover drafts."
+msgstr "Solo los moderadores pueden recuperar drafts."
+
+msgid "No recoverable draft was found for this game."
+msgstr "No se encontró un draft recuperable para esta partida."
+
+msgid "Draft recovery scheduled. Use the private link command to obtain a new link."
+msgstr "Recuperación del draft programada. Usa el comando de enlace privado para obtener un enlace nuevo."
+
+msgid "Your private ArenCup captain link for game #{game}: {link}\nIn Inhouses, the TOP player is the draft captain."
+msgstr "Tu enlace privado de capitán de ArenCup para la partida #{game}: {link}\nEn Inhouses, el jugador TOP es el capitán del draft."
+
+msgid "ArenCup draft · Game #{game}"
+msgstr "Draft de ArenCup · Partida #{game}"
+
+msgid "[Watch the draft]({link})"
+msgstr "[Ver el draft]({link})"
+
+msgid "Save settings"
+msgstr "Guardar configuración"
+
+msgid "Set queue"
+msgstr "Configurar cola"
+
+msgid "Retry draft"
+msgstr "Reintentar draft"
+
+msgid "Draft configuration ID"
+msgstr "ID de configuración del draft"
+
+msgid "Enable integration"
+msgstr "Activar integración"
+
+msgid "Enable scrims"
+msgstr "Activar scrims"
+
+msgid "Enable Inhouses"
+msgstr "Activar Inhouses"
+
+msgid "Queue ID"
+msgstr "ID de cola"
+
+msgid "Enable this queue"
+msgstr "Activar esta cola"
+
+msgid "Game ID"
+msgstr "ID de partida"
+
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "ArenCup settings saved or recovery scheduled."
+msgstr "Configuración de ArenCup guardada o recuperación programada."
+
+msgid "ArenCup action failed. Check authorization, token scope and the requested resource."
+msgstr "Falló la acción de ArenCup. Comprueba la autorización, el alcance del token y el recurso solicitado."
+
+msgid "Authorized organization"
+msgstr "Organización autorizada"
+
+msgid "Only the bot owner can authorize an organization. Private draft links are available through Discord."
+msgstr "Solo el propietario del bot puede autorizar una organización. Los enlaces privados del draft están disponibles mediante Discord."
+
+msgid "Server not found."
+msgstr "Servidor no encontrado."
+
+msgid "Action"
+msgstr "Acción"
+
+msgid "Draft details are only available to participants and moderators."
+msgstr "Los detalles del draft solo están disponibles para participantes y moderadores."
+
+msgid "No draft details have been synchronized yet."
+msgstr "Todavía no se han sincronizado detalles del draft."
+
+msgid "Picks: {picks}\nBans: {bans}\nPlayers: {players}"
+msgstr "Selecciones: {picks}\nBloqueos: {bans}\nJugadores: {players}"
+
+msgid "Use /nan review with a recognition job ID."
+msgstr "Usa /nan review con el ID del reconocimiento."
+
+msgid "Use the slash command to review recognition privately."
+msgstr "Usa el comando de barra para revisar el reconocimiento en privado."
+
+msgid "Not agreed"
+msgstr "Sin consenso"
+
+msgid "Screenshot recognition · game #{game}"
+msgstr "Reconocimiento de captura · partida #{game}"
+
+msgid "Winner: {winner}"
+msgstr "Ganador: {winner}"
+
+msgid "Unknown player"
+msgstr "Jugador desconocido"
+
+msgid "Identified"
+msgstr "Identificado"
+
+msgid "Unresolved"
+msgstr "Sin identificar"
+
+msgid "Recognition result unavailable."
+msgstr "El resultado del reconocimiento no está disponible."
+
+msgid "A recognized result was proposed. The opposing team must confirm or dispute."
+msgstr "Se propuso un resultado reconocido. El equipo contrario debe confirmarlo o disputarlo."
+
+msgid "Result proposed, but confirmation controls could not be published. Use the pending-result recovery command."
+msgstr "El resultado se propuso, pero no se pudieron publicar los controles de confirmación. Usa el comando de recuperación de resultados pendientes."
+
+msgid "The recognition is unavailable, ambiguous or outdated."
+msgstr "El reconocimiento no está disponible, es ambiguo o está desactualizado."
+
+msgid "Save identified statistics"
+msgstr "Guardar estadísticas identificadas"
+
+msgid "Manage Riot IDs"
+msgstr "Gestionar Riot ID"
+
+msgid "Propose recognized winner"
+msgstr "Proponer ganador reconocido"
+
+msgid "This review belongs to another player."
+msgstr "Esta revisión pertenece a otro jugador."
+
+msgid "Recognition settings saved."
+msgstr "Configuración de reconocimiento guardada."
+
+msgid "Recognition retry scheduled."
+msgstr "Reintento de reconocimiento programado."
+
+msgid "Only the bot owner can set the recognition consumption policy."
+msgstr "Solo el propietario del bot puede configurar la política de consumo del reconocimiento."
+
+msgid "Recognition policy saved. Limits count requests globally per UTC day."
+msgstr "Política de reconocimiento guardada. Los límites cuentan solicitudes globales por día UTC."
+
+msgid "Recognition queue setting saved."
+msgstr "Configuración de reconocimiento de la cola guardada."
+
+msgid "Recognition job cannot be retried."
+msgstr "El trabajo de reconocimiento no se puede reintentar."
+
+msgid "Possible new Riot ID: review your accounts"
+msgstr "Posible nuevo Riot ID: revisa tus cuentas"
+
+msgid "Available statistics · all Inhouses"
+msgstr "Estadísticas disponibles · todas las Inhouses"
+
+msgid "Invalid recognition policy."
+msgstr "Política de reconocimiento no válida."
+
+msgid "Saved statistics for {count} players."
+msgstr "Estadísticas guardadas para {count} jugadores."
+
+msgid "Screenshot recognition queued: {jobs}. Review with /nan review."
+msgstr "Reconocimiento de capturas en cola: {jobs}. Revísalo con /nan review."
+
+msgid "Screenshot recognition queued: #{job}. Review with /nan review."
+msgstr "Reconocimiento de captura en cola: #{job}. Revísalo con /nan review."
+
+msgid "{count} games · K/D/A {kills}/{deaths}/{assists}"
+msgstr "{count} partidas · V/M/A {kills}/{deaths}/{assists}"
+
+msgid "Screenshot recognition #{job} is ready. Participants can use /nan review."
+msgstr "El reconocimiento #{job} está listo. Los participantes pueden usar /nan review."
+
+msgid "Enable recognition"
+msgstr "Activar reconocimiento"
+
+msgid "Recognition job ID"
+msgstr "ID del reconocimiento"
+
+msgid "Screenshot recognition"
+msgstr "Reconocimiento de capturas"
+
+msgid "Recognition settings could not be updated."
+msgstr "No se pudo actualizar la configuración del reconocimiento."
+
+msgid "Retry recognition"
+msgstr "Reintentar reconocimiento"
+
+msgid "Recognition settings saved or retry scheduled."
+msgstr "Configuración guardada o reintento programado."
+
+msgid "Automatically propose agreed results"
+msgstr "Proponer automáticamente los resultados consensuados"
+
+msgid "Only the bot owner controls the global consumption policy and token."
+msgstr "Solo el propietario del bot controla la política global de consumo y el token."
+
+msgid "Policy duration must be between 0 and 30 days."
+msgstr "La duración de la política debe ser de 0 a 30 días."
+
+msgid "Could not queue the screenshot."
+msgstr "No se pudo poner la captura en cola."
+
+msgid "Scrim teams, captains and rosters"
+msgstr "Equipos de scrims, capitanes y roster"
+
+msgid "Scrim and Inhouse activity"
+msgstr "Actividad de Scrims e Inhouses"
+
+msgid "Competitive leaderboard"
+msgstr "Clasificación competitiva"
+
+msgid "Competitive profile and history"
+msgstr "Perfil e historial competitivo"
+
+msgid "Queue settings"
+msgstr "Configuración de colas"
+
+msgid "MMR scopes and rules"
+msgstr "Ámbitos y reglas de MMR"
+
+msgid "Games and results"
+msgstr "Partidas y resultados"
+
+msgid "Suspensions and audit log"
+msgstr "Suspensiones y registro"
+
+msgid "Identities and conflicts"
+msgstr "Identidades y conflictos"
+
+msgid "Training encounters"
+msgstr "Encuentros de Scrim"
+
+msgid "Control recovery"
+msgstr "Recuperación de controles"
+
+msgid "Refresh leaderboards"
+msgstr "Actualizar clasificaciones"
+
+msgid "Void"
+msgstr "Anular"
+
+msgid "Add"
+msgstr "Añadir"
+
+msgid "Change channel"
+msgstr "Cambiar canal"
+
+msgid "Close and cancel ready checks"
+msgstr "Cerrar y cancelar confirmaciones"
+
+msgid "Close and keep ready checks"
+msgstr "Cerrar y mantener confirmaciones"
+
+msgid "Configuration not found."
+msgstr "Configuración no encontrada."
+
+msgid "Set timeout"
+msgstr "Configurar plazo"
+
+msgid "Set queue scope"
+msgstr "Configurar ámbito de cola"
+
+msgid "Confirm the full rebuild."
+msgstr "Confirma la reconstrucción completa."
+
+msgid "I confirm team deletion"
+msgstr "Confirmo la eliminación del equipo"
+
+msgid "I confirm the full rebuild"
+msgstr "Confirmo la reconstrucción completa"
+
+msgid "View"
+msgstr "Consultar"
+
+msgid "View history"
+msgstr "Consultar historial"
+
+msgid "Create"
+msgstr "Crear"
+
+msgid "Create team"
+msgstr "Crear equipo"
+
+msgid "Primary account"
+msgstr "Cuenta principal"
+
+msgid "The player is not a member of this server."
+msgstr "El jugador no pertenece al servidor."
+
+msgid "Delete team"
+msgstr "Eliminar equipo"
+
+msgid "Scale"
+msgstr "Escala"
+
+msgid "Tag for new team"
+msgstr "Etiqueta para crear"
+
+msgid "A wins"
+msgstr "Gana A"
+
+msgid "B wins"
+msgstr "Gana B"
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Save rules"
+msgstr "Guardar reglas"
+
+msgid "Queue, reservation or channel ID"
+msgstr "ID de cola, reserva o canal"
+
+msgid "Account ID"
+msgstr "ID de cuenta"
+
+msgid "Encounter ID"
+msgstr "ID de encuentro"
+
+msgid "Team ID"
+msgstr "ID de equipo"
+
+msgid "Player or captain ID"
+msgstr "ID de jugador o capitán"
+
+msgid "User or suspension ID"
+msgstr "ID de usuario o de suspensión"
+
+msgid "Channel ID"
+msgstr "ID del canal"
+
+msgid "Player ID"
+msgstr "ID del jugador"
+
+msgid "Enter the queue ID."
+msgstr "Indica el ID de la cola."
+
+msgid "Enter the resource ID."
+msgstr "Indica el ID del recurso."
+
+msgid "Enter the team and confirm its deletion."
+msgstr "Indica el equipo y confirma su eliminación."
+
+msgid "Enter the team."
+msgstr "Indica el equipo."
+
+msgid "Enter the queue and a server text channel."
+msgstr "Indica la cola y un canal de texto del servidor."
+
+msgid "Enter a name and a server text channel."
+msgstr "Indica un nombre y un canal de texto del servidor."
+
+msgid "Placement K"
+msgstr "K de posicionamiento"
+
+msgid "Initial MMR"
+msgstr "MMR inicial"
+
+msgid "Minutes (for suspensions)"
+msgstr "Minutos (para suspender)"
+
+msgid "Test mode"
+msgstr "Modo de prueba"
+
+msgid "Reason"
+msgstr "Motivo"
+
+msgid "You cannot modify this member's identity."
+msgstr "No puedes modificar la identidad de este miembro."
+
+msgid "Could not update MMR."
+msgstr "No se pudo actualizar el MMR."
+
+msgid "Could not update the team; check its members and role."
+msgstr "No se pudo actualizar el equipo; revisa sus miembros y el rol."
+
+msgid "Could not update the result."
+msgstr "No se pudo actualizar el resultado."
+
+msgid "Could not update the identity; check the conflict or data."
+msgstr "No se pudo actualizar la identidad; revisa el conflicto o los datos."
+
+msgid "Could not update moderation."
+msgstr "No se pudo actualizar la moderación."
+
+msgid "Could not manage the encounter."
+msgstr "No se pudo gestionar el encuentro."
+
+msgid "Could not recover the resource; check its status and permissions."
+msgstr "No se pudo recuperar el recurso; comprueba el estado y los permisos."
+
+msgid "Name"
+msgstr "Nombre"
+
+msgid "Name for new team"
+msgstr "Nombre para crear"
+
+msgid "Placement games"
+msgstr "Partidas de posicionamiento"
+
+msgid "Invalid profile or page."
+msgstr "Perfil o página inválidos."
+
+msgid "Post leaderboard"
+msgstr "Publicar clasificación"
+
+msgid "Invalid page or scope."
+msgstr "Página o ámbito inválido."
+
+msgid "Reopen encounter"
+msgstr "Reabrir encuentro"
+
+msgid "Rebuild ratings"
+msgstr "Reconstruir puntuaciones"
+
+msgid "Recover"
+msgstr "Recuperar"
+
+msgid "Restore queue"
+msgstr "Restaurar cola"
+
+msgid "Restore ready check"
+msgstr "Restaurar confirmación"
+
+msgid "Restore lobby"
+msgstr "Restaurar lobby"
+
+msgid "Remove"
+msgstr "Retirar"
+
+msgid "Revoke"
+msgstr "Revocar"
+
+msgid "Riot ID or alias"
+msgstr "Riot ID o alias"
+
+msgid "Role"
+msgstr "Rol"
+
+msgid "Ready check seconds"
+msgstr "Segundos de confirmación"
+
+msgid "Substitute"
+msgstr "Suplente"
+
+msgid "Suspend"
+msgstr "Suspender"
+
+msgid "Starter"
+msgstr "Titular"
+
+msgid "Transfer captaincy"
+msgstr "Transferir capitanía"
+
+msgid "Verify ratings"
+msgstr "Verificar puntuaciones"
+
+msgid "Scope (0 = global)"
+msgstr "Ámbito (0 = global)"
+
+msgid "Leaderboard scope (0 = global)"
+msgstr "Ámbito de clasificación (0 = global)"
+
+msgid "Independent scope"
+msgstr "Ámbito independiente"
+
+msgid "Recent actions"
+msgstr "Acciones recientes"
+
+msgid "Before"
+msgstr "Antes"
+
+msgid "Change"
+msgstr "Cambio"
+
+msgid "Recent changes"
+msgstr "Cambios recientes"
+
+msgid "Channel"
+msgstr "Canal"
+
+msgid "Captain"
+msgstr "Capitan"
+
+msgid "Load settings"
+msgstr "Cargar configuración"
+
+msgid "Leaderboard · scope"
+msgstr "Clasificación · ámbito"
+
+msgid "Queue"
+msgstr "Cola"
+
+msgid "Queues"
+msgstr "Colas"
+
+msgid "Queues:"
+msgstr "Colas:"
+
+msgid "Ready check"
+msgstr "Confirmación"
+
+msgid "L · streak"
+msgstr "D · racha"
+
+msgid "After"
+msgstr "Después"
+
+msgid "The reservation ID appears in the ready check."
+msgstr "El ID de reserva aparece en el control de confirmación."
+
+msgid "Manage roster"
+msgstr "Gestionar plantilla"
+
+msgid "Recent management"
+msgstr "Gestión reciente"
+
+msgid "Until"
+msgstr "Hasta"
+
+msgid "History"
+msgstr "Historial"
+
+msgid "Name history"
+msgstr "Historial de nombres"
+
+msgid "Suspension history"
+msgstr "Historial de suspensiones"
+
+msgid "Player identities"
+msgstr "Identidades de jugadores"
+
+msgid "Legacy Red Config games remain manageable in Discord."
+msgstr "Las partidas antiguas de Red Config conservan su gestión en Discord."
+
+msgid "Riot IDs are community declarations; ownership is not verified."
+msgstr "Los Riot ID son declaraciones de la comunidad; no se verifica la titularidad."
+
+msgid "Changes apply to new reservations."
+msgstr "Los cambios afectan a las nuevas reservas."
+
+msgid "Members"
+msgstr "Miembros"
+
+msgid "Mode"
+msgstr "Modalidad"
+
+msgid "Game"
+msgstr "Partida"
+
+msgid "Recent games"
+msgstr "Partidas recientes"
+
+msgid "Profile ·"
+msgstr "Perfil ·"
+
+msgid "Post"
+msgstr "Publicación"
+
+msgid "Page"
+msgstr "Página"
+
+msgid "Streak"
+msgstr "Racha"
+
+msgid "Recovery"
+msgstr "Recuperación"
+
+msgid "Competitive rules"
+msgstr "Reglas competitivas"
+
+msgid "Resolve or void"
+msgstr "Resolver o anular"
+
+msgid "Result"
+msgstr "Resultado"
+
+msgid "Scrims LoL · Activity"
+msgstr "Scrims LoL · Actividad"
+
+msgid "Scrims LoL · Teams"
+msgstr "Scrims LoL · Equipos"
+
+msgid "No competitive games."
+msgstr "Sin partidas competitivas."
+
+msgid "Substitutes"
+msgstr "Suplentes"
+
+msgid "Active suspensions"
+msgstr "Suspensiones activas"
+
+msgid "Starters"
+msgstr "Titulares"
+
+msgid "No teams yet."
+msgstr "Todavía no hay equipos."
+
+msgid "User"
+msgstr "Usuario"
+
+msgid "registered teams. Administrators can manage rosters from this page."
+msgstr "equipos registrados. Los administradores pueden gestionar plantillas desde esta página."
+
+msgid "· Recent games:"
+msgstr "· Partidas recientes:"
+
+msgid "· Posts:"
+msgstr "· Publicaciones:"
+
+msgid "· primary"
+msgstr "· principal"
+
+msgid "· revoked"
+msgstr "· revocada"
+
+msgid "· user"
+msgstr "· usuario"
+
+msgid "Scope"
+msgstr "Ámbito"
+
+msgid "Queue updated."
+msgstr "Cola actualizada."
+
+msgid "Settings saved; some Discord messages could not be updated."
+msgstr "Configuración guardada; algunos mensajes de Discord no se actualizaron."
+
+msgid "Verification succeeded."
+msgstr "Verificación correcta."
+
+msgid "Verification found differences."
+msgstr "La verificación encontró diferencias."
+
+msgid "Competitive operation completed."
+msgstr "Operación competitiva completada."
+
+msgid "Result saved; some Discord messages could not be updated."
+msgstr "Resultado guardado; no se pudieron actualizar todos los mensajes de Discord."
+
+msgid "Result updated."
+msgstr "Resultado actualizado."
+
+msgid "Moderation updated."
+msgstr "Moderación actualizada."
+
+msgid "Recovery requested."
+msgstr "Recuperación solicitada."
+
+msgid "You do not have permission to access this page."
+msgstr "No tienes permisos para acceder a esta pagina."
+
+msgid "Only the bot owner can view recognition usage."
+msgstr "Solo el propietario del bot puede consultar el consumo del reconocimiento."
+
+msgid "Use the slash command to view recognition usage privately."
+msgstr "Usa el comando de barra para consultar el consumo del reconocimiento en privado."
+
+msgid "UTC today · primary requests reserved: {primary} · fallback requests reserved: {fallback}\nTokens reported in saved responses: {tokens}. Reservations and reported tokens are not a billing statement."
+msgstr "Hoy UTC · solicitudes principales reservadas: {primary} · solicitudes de respaldo reservadas: {fallback}\nTokens informados en respuestas guardadas: {tokens}. Las reservas y los tokens informados no son una factura."
+
+msgid "W"
+msgstr "V"
+
+msgid "L"
+msgstr "D"
+
+msgid "W /"
+msgstr "V /"
+
+msgid "Waiting for processing or owner policy"
+msgstr "Esperando procesamiento o política del propietario"
+
+msgid "Processing"
+msgstr "Procesando"
+
+msgid "Ready for review"
+msgstr "Listo para revisar"
+
+msgid "Failed; manual results remain available"
+msgstr "Falló; se pueden registrar resultados manualmente"
+
+msgid "Unavailable"
+msgstr "No disponible"
+
+msgid "Recognition #{job}: {status}"
+msgstr "Reconocimiento #{job}: {status}"
+
+msgid "Authorize alternative models within these request limits"
+msgstr "Autorizar modelos alternativos dentro de estos límites de solicitudes"
+
+msgid "Authorize potentially billable requests within these request limits"
+msgstr "Autorizar solicitudes potencialmente facturables dentro de estos límites"
+
+msgid "Current expiry (Unix UTC)"
+msgstr "Caducidad actual (Unix UTC)"
+
+msgid "Daily paid fallback request limit"
+msgstr "Límite diario de solicitudes de respaldo de pago"
+
+msgid "Daily primary request limit"
+msgstr "Límite diario de solicitudes principales"
+
+msgid "Limits reserve requests globally; they are not a credit or billing guarantee."
+msgstr "Los límites reservan solicitudes globales; no garantizan un importe de créditos ni de facturación."
+
+msgid "Policy duration in days (0 disables)"
+msgstr "Duración de la política en días (0 desactiva)"
+
+msgid "Recognition consumption policy"
+msgstr "Política de consumo del reconocimiento"
+
+msgid "Recognition policy saved."
+msgstr "Política de reconocimiento guardada."
+
+msgid "Recognition policy saved. Limits count requests globally per UTC day; billing must be explicitly authorized."
+msgstr "Política guardada. Los límites cuentan solicitudes globales por día UTC; la facturación requiere autorización explícita."
+
+msgid "Three model IDs, separated by commas"
+msgstr "Tres ID de modelos separados por comas"
+
+msgid "A recognized result was proposed. The opposing team must confirm or dispute using the lobby controls."
+msgstr "Se propuso un resultado reconocido. El equipo contrario debe confirmarlo o disputarlo usando los controles de la sala."
+
+msgid "Attempts"
+msgstr "Intentos"
+
+msgid "Fallback suggestion"
+msgstr "Sugerencia del modelo de respaldo"
+
+msgid "Policy history"
+msgstr "Historial de políticas"
+
+msgid "Recent recognition jobs"
+msgstr "Reconocimientos recientes"
+
+msgid "Result proposed, but the lobby notification could not be published."
+msgstr "El resultado se propuso, pero no se pudo publicar el aviso en la sala."
+
+msgid "{winner} · unconfirmed; use the manual result controls if correct."
+msgstr "{winner} · sin confirmar; usa los controles manuales si es correcto."
+
+msgid "Blue"
+msgstr "Azul"
+
+msgid "Red"
+msgstr "Rojo"
+
+msgid "Duration"
+msgstr "Duración"
+
+msgid "Duration: {duration}"
+msgstr "Duración: {duration}"
+
+msgid "Rejected {count} possible identity matches."
+msgstr "Se rechazaron {count} posibles coincidencias de identidad."
+
+msgid "These names are not mine"
+msgstr "Estos nombres no son míos"
+
+msgid "Today: primary / fallback requests reserved"
+msgstr "Hoy: solicitudes principales / de respaldo reservadas"
+
+msgid "tokens reported in saved responses"
+msgstr "tokens informados en respuestas guardadas"
+
+msgid "{champion} · K/D/A {stats} · CS {cs} · Gold {gold}\n{status}"
+msgstr "{champion} · V/M/A {stats} · CS {cs} · Oro {gold}\n{status}"
+
+msgid "Gold"
+msgstr "Oro"
+
+msgid "Retry {time}"
+msgstr "Reintentar {time}"
+
+msgid "games with K/D/A"
+msgstr "partidas con K/D/A"
+
+msgid "· actor"
+msgstr "· actor"
+
+msgid "Calls started: {calls}; missing token usage: {unknown}; tokens reported in call ledger: {tokens}. Charges may be unknown."
+msgstr "Llamadas iniciadas: {calls}; sin datos de tokens: {unknown}; tokens registrados por llamada: {tokens}. Los cargos pueden ser desconocidos."
+
+msgid "Provider account snapshot · allowance: {allowance} · used: {used} · remaining: {remaining} · packs: {pack_credits}. This is account-wide and is not a spending limit."
+msgstr "Estado de la cuenta del proveedor · asignación: {allowance} · usados: {used} · restantes: {remaining} · paquetes: {pack_credits}. Abarca toda la cuenta y no es un límite de gasto."
+
+msgid "Provider usage is unavailable; local reservations and unknown charges remain recorded."
+msgstr "No se puede consultar el consumo del proveedor; las reservas y los cargos desconocidos siguen registrados localmente."
+
+msgid "Calls started / missing token usage / ledger tokens; charges may be unknown"
+msgstr "Llamadas iniciadas / sin datos de tokens / tokens registrados; los cargos pueden ser desconocidos"
+
+msgid "Model responses · review manually"
+msgstr "Respuestas de los modelos · revisión manual"
+
+msgid "Fallback duration · unconfirmed"
+msgstr "Duración del fallback · sin confirmar"
+
+msgid "Fallback · {side} · {name}"
+msgstr "Fallback · {side} · {name}"
+
+msgid "{champion} · K/D/A {stats} · CS {cs} · Gold {gold}\nUnconfirmed suggestion; not assigned to a player."
+msgstr "{champion} · K/D/A {stats} · CS {cs} · Oro {gold}\nSugerencia sin confirmar; no se ha asignado a ningún jugador."
+
+msgid "Configure integration token"
+msgstr "Configurar token de integración"
+
+msgid "API token"
+msgstr "Token de API"
+
+msgid "Only the bot owner can configure credentials."
+msgstr "Solo el propietario del bot puede configurar credenciales."
+
+msgid "The token cannot be empty."
+msgstr "El token no puede estar vacío."
+
+msgid "Could not save credentials."
+msgstr "No se pudieron guardar las credenciales."
+
+msgid "Credentials saved. Integrations remain unchanged."
+msgstr "Credenciales guardadas. El estado de las integraciones no ha cambiado."
+
+msgid "Use the slash command to configure credentials privately."
+msgstr "Usa el comando slash para configurar credenciales de forma privada."
+
+msgid "Choose nan or arencup and set or remove."
+msgstr "Elige nan o arencup y set o remove."
+
+msgid "Could not remove credentials."
+msgstr "No se pudieron retirar las credenciales."
+
+msgid "Credentials removed. Integration settings remain unchanged."
+msgstr "Credenciales retiradas. El estado de las integraciones no ha cambiado."
+
+msgid "Rank range"
+msgstr "Rango"
+
+msgid "Draft preference"
+msgstr "Preferencia de draft"
+
+msgid "Fearless · preference only"
+msgstr "Fearless · solo preferencia"
+
+msgid "Scrim search #{id}"
+msgstr "Búsqueda de Scrim #{id}"
+
+msgid "Scrim encounter #{id}"
+msgstr "Encuentro de Scrim #{id}"
+
+msgid "Accept Scrim"
+msgstr "Aceptar Scrim"
+
+msgid "Record Scrim result"
+msgstr "Registrar resultado de Scrim"
+
+msgid "Scrim search published."
+msgstr "Búsqueda de Scrim publicada."
+
+msgid "You joined the scrim search."
+msgstr "Te has apuntado a la búsqueda de Scrim."
+
+msgid "You left the scrim search."
+msgstr "Has salido de la búsqueda de Scrim."
+
+msgid "Use the scrim subcommands in the private encounter thread."
+msgstr "Usa los subcomandos de Scrim en el hilo privado del encuentro."
+
+msgid "Scrim controls restored."
+msgstr "Controles de la Scrim restaurados."
+
+msgid "Scrim search cancelled."
+msgstr "Búsqueda de Scrim cancelada."
+
+msgid "Could not publish scrim search. Contact staff."
+msgstr "No se pudo publicar la búsqueda. Contacta con el staff."
+
+msgid "Scrim #{id} · {start}"
+msgstr "Scrim #{id} · {start}"
+
+msgid "Could not update scrim."
+msgstr "No se pudo actualizar el Scrim."
+
+msgid "Scrim matched: <#{thread}> · game #{game}."
+msgstr "Scrim emparejado: <#{thread}> · partida #{game}."
+
+msgid "Could not load scrim."
+msgstr "No se pudo cargar el Scrim."
+
+msgid "Scrim thread: <#{id}>."
+msgstr "Hilo de Scrim: <#{id}>."
+
+msgid "Could not open private scrim thread."
+msgstr "No se pudo abrir el hilo privado de Scrim."
+
+msgid "Scrim matched, but the private thread could not be created. Use /scrims training thread with encounter ID {id}."
+msgstr "Scrim emparejado, pero no se pudo crear el hilo privado. Usa /scrims training thread con el ID de encuentro {id}."
+
+msgid "New Scrims use independent games. Use /scrims training for lineups, results and voluntary continuation."
+msgstr "Las Scrims nuevas tienen partidas independientes. Usa /scrims training para alineaciones, resultados y continuidad voluntaria."
+
+msgid "Last role"
+msgstr "Última posición"
+
+msgid "Use this in the private Scrim thread."
+msgstr "Usa esto en el hilo privado de la Scrim."
+
+msgid "Invalid Scrim action"
+msgstr "Acción de Scrim no válida"
+
+msgid "A private Scrim thread is required"
+msgstr "Se necesita un hilo privado de Scrim"
+
+msgid "Could not complete the Scrim command. Please try again or contact staff."
+msgstr "No se pudo completar el comando de Scrim. Inténtalo de nuevo o contacta con el staff."
+
+msgid "Status: {status}"
+msgstr "Estado: {status}"
+
+msgid "Scrim search is already {status}."
+msgstr "La búsqueda de Scrim ya está {status}."
+
+msgid "The saved status is unchanged, but the public message could not be updated. Contact staff."
+msgstr "El estado guardado no ha cambiado, pero no se pudo actualizar el mensaje público. Contacta con el staff."
+
+msgid "Could not check the Scrim status or update its public message. Contact staff."
+msgstr "No se pudo comprobar el estado de la Scrim ni actualizar su mensaje público. Contacta con el staff."
+
+msgid "Could not cancel the Scrim. Contact staff."
+msgstr "No se pudo cancelar la Scrim. Contacta con el staff."
+
+msgid "🎯 Legacy Scrim L-{id} · {side}"
+msgstr "🎯 Scrim heredada L-{id} · {side}"
+
+msgid "Scrim search S-{id}"
+msgstr "Búsqueda de Scrim S-{id}"
+
+msgid "Legacy Scrim L-{id} · {side} → {looks} · {start}"
+msgstr "Scrim heredada L-{id} · {side} → {looks} · {start}"
+
+msgid "New Scrim S-{id} · {start}"
+msgstr "Scrim nueva S-{id} · {start}"
+
+msgid "Use a legacy Scrim ID such as L-1. New Scrims use S-IDs and publication buttons."
+msgstr "Usa un ID de Scrim heredada como L-1. Las Scrims nuevas usan IDs S- y los botones de su publicación."
+
+msgid "Use a new Scrim ID such as S-1."
+msgstr "Usa un ID de Scrim nueva como S-1."
+
+msgid "Scrim publication not found."
+msgstr "No se encontró la publicación de Scrim."
+
+msgid "Scrim S-{id} · {status}\nOpen the publication: {link}"
+msgstr "Scrim S-{id} · {status}\nAbrir la publicación: {link}"
+
+msgid "Scrim S-{id} · {status} · publication message unavailable."
+msgstr "Scrim S-{id} · {status} · mensaje de publicación no disponible."
+
+msgid "**Scrims**\n`{create}` — publish a new Scrim. `{list}` — list open publications.\n**New Scrims (S-ID):** use the publication buttons to join or accept. `{new_info} S-1` shows the publication; `{new_cancel} S-1` cancels it. Use `{training}` in the private thread for independent games, results and voluntary continuation.\n**Legacy Scrims (L-ID):** use `{info}`, `{join}`, `{leave}`, `{close}`, `{cancel}` or `{photo}` with an L-ID, for example L-1.\n`{team}` — manage teams. `{identity}` — manage player identity."
+msgstr "**Scrims**\n`{create}` — publica una Scrim nueva. `{list}` — muestra las publicaciones abiertas.\n**Scrims nuevas (ID S-):** usa los botones de la publicación para apuntarte o aceptar. `{new_info} S-1` muestra la publicación; `{new_cancel} S-1` la cancela. Usa `{training}` en el hilo privado para partidas independientes, resultados y continuidad voluntaria.\n**Scrims heredadas (ID L-):** usa `{info}`, `{join}`, `{leave}`, `{close}`, `{cancel}` o `{photo}` con un ID L-, por ejemplo L-1.\n`{team}` — gestiona equipos. `{identity}` — gestiona tu identidad."

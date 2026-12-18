@@ -1,0 +1,14 @@
+{
+  "author": ["Killerbite95"],
+  "name": "Inhouses",
+  "short": "Colas, partidas internas, MMR y clasificaciones de League of Legends.",
+  "description": "Organiza Inhouses de League of Legends con colas, dúos, resultados y clasificaciones.",
+  "install_msg": "Lee el README antes de cargar el cog y conserva una copia de seguridad.",
+  "end_user_data_statement": "Stores Discord IDs, Riot IDs, match history, rankings and moderation records per server.",
+  "min_bot_version": "3.5.0",
+  "min_python_version": [3, 10, 0],
+  "requirements": [],
+  "type": "COG",
+  "hidden": false,
+  "disabled": false
+}
