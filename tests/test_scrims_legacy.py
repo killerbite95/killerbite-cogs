@@ -216,9 +216,9 @@ class LegacyTests(unittest.IsolatedAsyncioTestCase):
     async def test_training_current_rejects_non_encounter_thread(self):
         class TrainingError(ValueError):
             pass
-        method = load_method("_training_current", {"TrainingError": TrainingError})
+        method = load_method("_training_current", {"TrainingError": TrainingError, "discord": SimpleNamespace(ChannelType=SimpleNamespace(private_thread="private"))})
         cog = SimpleNamespace(training=SimpleNamespace(encounter_by_thread=object()), _identity_call=AsyncMock(return_value=None))
-        ctx = SimpleNamespace(guild=SimpleNamespace(id=1), channel=SimpleNamespace(id=2))
+        ctx = SimpleNamespace(guild=SimpleNamespace(id=1), channel=SimpleNamespace(id=2, type="private"))
         with self.assertRaises(TrainingError):
             await method(cog, ctx)
 

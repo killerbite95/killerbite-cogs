@@ -44,7 +44,8 @@ class NamespaceTests(unittest.IsolatedAsyncioTestCase):
             return function(*args)
         self.cog = SimpleNamespace(_require_guild=AsyncMock(return_value=self.guild), _reply=AsyncMock(),
                                    config=SimpleNamespace(guild=lambda guild: SimpleNamespace(scrims=legacy)),
-                                   training=self.store, _identity_call=call, bot=SimpleNamespace(is_mod=AsyncMock(return_value=False)))
+                                   training=self.store, _identity_call=call, bot=SimpleNamespace(is_mod=AsyncMock(return_value=False)),
+                                   _sync_closed_training_post=AsyncMock(return_value=True))
         helper = load_method("_legacy_publication_id", {"_publication_id": parse_id, "_": lambda s: s})
         self.cog._legacy_publication_id = helper.__get__(self.cog)
 
@@ -90,7 +91,7 @@ class NamespaceTests(unittest.IsolatedAsyncioTestCase):
         await new_info(self.cog, self.ctx, "S-1")
         self.assertIn("Scrim S-1", self.cog._reply.await_args.args[1])
         cancel = load_method("training_cancel", {"_": lambda s: s, "_publication_id": parse_id,
-                                                  "TrainingError": training_module.TrainingError, "sqlite3": sqlite3})
+                                                  "TrainingError": training_module.TrainingError, "sqlite3": sqlite3, "log": __import__("logging").getLogger("test")})
         await cancel(self.cog, self.ctx, "L-1")
         self.assertEqual(self.store.get_post(1, 1)["status"], "open")
         await cancel(self.cog, self.ctx, "S-1")

@@ -2687,6 +2687,24 @@ msgstr ""
 msgid "A private Scrim thread is required"
 msgstr ""
 
+msgid "Could not complete the Scrim command. Please try again or contact staff."
+msgstr ""
+
+msgid "Status: {status}"
+msgstr ""
+
+msgid "Scrim search is already {status}."
+msgstr ""
+
+msgid "The saved status is unchanged, but the public message could not be updated. Contact staff."
+msgstr ""
+
+msgid "Could not check the Scrim status or update its public message. Contact staff."
+msgstr ""
+
+msgid "Could not cancel the Scrim. Contact staff."
+msgstr ""
+
 msgid "🎯 Legacy Scrim L-{id} · {side}"
 msgstr ""
 

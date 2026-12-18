@@ -2537,6 +2537,24 @@ msgstr "Acción de Scrim no válida"
 msgid "A private Scrim thread is required"
 msgstr "Se necesita un hilo privado de Scrim"
 
+msgid "Could not complete the Scrim command. Please try again or contact staff."
+msgstr "No se pudo completar el comando de Scrim. Inténtalo de nuevo o contacta con el staff."
+
+msgid "Status: {status}"
+msgstr "Estado: {status}"
+
+msgid "Scrim search is already {status}."
+msgstr "La búsqueda de Scrim ya está {status}."
+
+msgid "The saved status is unchanged, but the public message could not be updated. Contact staff."
+msgstr "El estado guardado no ha cambiado, pero no se pudo actualizar el mensaje público. Contacta con el staff."
+
+msgid "Could not check the Scrim status or update its public message. Contact staff."
+msgstr "No se pudo comprobar el estado de la Scrim ni actualizar su mensaje público. Contacta con el staff."
+
+msgid "Could not cancel the Scrim. Contact staff."
+msgstr "No se pudo cancelar la Scrim. Contacta con el staff."
+
 msgid "🎯 Legacy Scrim L-{id} · {side}"
 msgstr "🎯 Scrim heredada L-{id} · {side}"
 
