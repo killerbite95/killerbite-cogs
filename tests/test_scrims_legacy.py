@@ -37,6 +37,18 @@ class ConfigValue:
 
 
 class LegacyTests(unittest.IsolatedAsyncioTestCase):
+    def test_float_defaults_in_command_signatures_are_floats(self):
+        source = (Path(__file__).resolve().parents[1] / "scrims_lol" / "scrims_lol.py").read_text(encoding="utf-8")
+        cog = next(node for node in ast.parse(source).body if isinstance(node, ast.ClassDef) and node.name == "ScrimsLoL")
+        for method in (node for node in cog.body if isinstance(node, ast.AsyncFunctionDef) and node.decorator_list):
+            positional = method.args.posonlyargs + method.args.args
+            pairs = list(zip(positional[-len(method.args.defaults):], method.args.defaults)) if method.args.defaults else []
+            pairs += [(arg, default) for arg, default in zip(method.args.kwonlyargs, method.args.kw_defaults) if default is not None]
+            for arg, default in pairs:
+                if isinstance(arg.annotation, ast.Name) and arg.annotation.id == "float" and isinstance(default, ast.Constant):
+                    with self.subTest(command=method.name, parameter=arg.arg):
+                        self.assertIs(type(default.value), float)
+
     def test_translation_decorator_remains_on_cog(self):
         source = (Path(__file__).resolve().parents[1] / "scrims_lol" / "scrims_lol.py").read_text(encoding="utf-8")
         root = ast.parse(source)

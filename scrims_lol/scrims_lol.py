@@ -2195,9 +2195,9 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
             await self._reply(ctx, _("Leaderboard not found."))
 
     @inhouse.command(name="rating_config")
-    async def inhouse_rating_config(self, ctx: commands.Context, scope: int, initial: float = 1000,
-                                    k: float = 32, placement_k: float = 64, placement_games: int = 10,
-                                    scale: float = 400) -> None:
+    async def inhouse_rating_config(self, ctx: commands.Context, scope: int, initial: float = 1000.0,
+                                    k: float = 32.0, placement_k: float = 64.0, placement_games: int = 10,
+                                    scale: float = 400.0) -> None:
         """Set versioned rating rules for future matches."""
         guild = await self._require_guild(ctx)
         if guild is None:
