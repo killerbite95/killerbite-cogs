@@ -7,6 +7,7 @@ cada pagina exige sus propios permisos con ``_dashboard_denied``.
 import typing
 import sqlite3
 import html
+import logging
 import re
 import time
 from functools import wraps
@@ -14,6 +15,8 @@ from urllib.parse import urlsplit
 
 from redbot.core import commands
 from redbot.core.bot import Red
+
+log = logging.getLogger("red.killerbite-cogs.scrims_lol.dashboard")
 
 
 def dashboard_page(*args, **kwargs):
@@ -120,7 +123,7 @@ class DashboardIntegration:
     bot: Red
     config: typing.Any
 
-    @dashboard_page(name="nan_policy", description="Recognition consumption policy", methods=("GET", "POST"), context_ids=["guild_id", "user_id"])
+    @dashboard_page(name="nan_policy", description="Política de consumo de NaN", methods=("GET", "POST"), context_ids=["guild_id", "user_id"], is_owner=True)
     async def rpc_nan_policy(self, guild_id: int, **kwargs):
         guild = self.bot.get_guild(guild_id)
         if guild is None:
@@ -159,7 +162,7 @@ class DashboardIntegration:
         source = '<div class="trini-tp-settings"><h3>{{ title|e }}</h3><p>{{ note|e }}</p><p>{{ expires_label|e }}: {{ expires|e }}</p><p>{{ usage_label|e }}: {{ usage.primary_calls_reserved|e }} / {{ usage.fallback_calls_reserved|e }} · {{ usage.tokens.total_tokens|e }} {{ tokens_label|e }}</p><p>{{ ledger_label|e }}: {{ usage.call_ledger.calls|e }} / {{ usage.call_ledger.unknown|e }} / {{ usage.call_ledger.total_tokens|e }}</p>{{ form|safe }}<h4>{{ history_label|e }}</h4><ul>{% for event in history %}<li>{{ event.created_at|e }} · {{ event.owner_id|e }} · {{ event.models|e }} · {{ event.primary_daily_limit|e }} / {{ event.fallback_daily_limit|e }}</li>{% endfor %}</ul></div>'
         return {"status": 0, "web_content": {"source": source, "form": form, "history": history, "usage": usage, "usage_label": _draft_text("Today: primary / fallback requests reserved"), "tokens_label": _draft_text("tokens reported in saved responses"), "ledger_label": _draft_text("Calls started / missing token usage / ledger tokens; charges may be unknown"), "history_label": _draft_text("Policy history"), "title": _draft_text("Recognition consumption policy"), "note": _draft_text("Limits reserve requests globally; they are not a credit or billing guarantee."), "expires_label": _draft_text("Current expiry (Unix UTC)"), "expires": current["allowed_until"] if current else 0}}
 
-    @dashboard_page(name="nan", description="Screenshot recognition", methods=("GET", "POST"), context_ids=["guild_id", "user_id"], optional_kwargs=["queue_id"])
+    @dashboard_page(name="nan", description="Reconocimiento de capturas", methods=("GET", "POST"), context_ids=["guild_id", "user_id"], optional_kwargs=["queue_id"])
     async def rpc_nan(self, guild_id: int, **kwargs):
         guild = self.bot.get_guild(guild_id)
         if guild is None:
@@ -297,20 +300,41 @@ class DashboardIntegration:
             "error_message": "No tienes permisos para acceder a esta pagina.",
         }
 
-    def _dashboard_register(self) -> None:
-        dashboard_cog = self.bot.get_cog("Dashboard")
-        if dashboard_cog is not None and hasattr(dashboard_cog, "rpc"):
-            try:
-                dashboard_cog.rpc.third_parties_handler.add_third_party(self)
-            except Exception:
-                pass
+    def _dashboard_register(self, dashboard_cog=None, *, source="setup") -> bool:
+        """Register once per cog and Dashboard handler, retrying failed attempts."""
+        stage = "lookup"
+        try:
+            if dashboard_cog is None:
+                dashboard_cog = self.bot.get_cog("Dashboard")
+            if dashboard_cog is None:
+                return False
+            stage = "handler"
+            handler = dashboard_cog.rpc.third_parties_handler
+            registered = getattr(self, "_dashboard_registered_handlers", ())
+            if any(previous is handler for previous in registered):
+                return True
+            stage = "add_third_party"
+            handler.add_third_party(self)
+            self._dashboard_registered_handlers = (*registered, handler)
+            return True
+        except Exception as exc:
+            # Exception messages, tracebacks and arbitrary attributes can contain secrets.
+            exception_name = re.sub(r"[^A-Za-z0-9_.]", "?", type(exc).__name__)[:80]
+            log.error("ScrimsLoL Dashboard registration failed (source=%s, stage=%s, exception=%s)",
+                      "event" if source == "event" else "setup", stage, exception_name)
+            return False
 
     @commands.Cog.listener()
     async def on_dashboard_cog_add(self, dashboard_cog: commands.Cog) -> None:
-        dashboard_cog.rpc.third_parties_handler.add_third_party(self)
+        self._dashboard_register(dashboard_cog, source="event")
 
     async def cog_load(self) -> None:
-        self._dashboard_register()
+        # setup registers after add_cog; the listener handles Dashboard loading later.
+        pass
+
+    @dashboard_page(name=None, description="Resumen de Scrims e Inhouses", methods=("GET",), context_ids=["guild_id", "user_id"])
+    async def rpc_home(self, guild_id: int, **kwargs):
+        return await self.rpc_overview(guild_id, **kwargs)
 
     @dashboard_page(
         name="teams",
@@ -417,9 +441,12 @@ class DashboardIntegration:
             return denied
         queues = await self._identity_call(self.queues.list_queues, guild.id)
         matches = await self._identity_call(self.matches.recent_matches, guild.id, 30)
+        active_matches = await self._identity_call(self.matches.active_count, guild.id)
         posts = await self._identity_call(self.training.list_posts, guild.id)
-        source = '<div class="trini-tp-settings"><h3>Scrims LoL · Actividad</h3><p>Colas: {{ queue_count|e }} · Partidas recientes: {{ match_count|e }} · Publicaciones: {{ post_count|e }}</p><p>Las partidas antiguas de Red Config conservan su gestión en Discord.</p></div>'
-        return {"status": 0, "web_content": {"source": source, "queue_count": len(queues), "match_count": len(matches), "post_count": len(posts)}}
+        source = '<div class="trini-tp-settings"><h3>Scrims LoL · Actividad</h3><p>Colas abiertas: {{ open_queues|e }} · Partidas activas: {{ active_matches|e }} · Publicaciones nuevas abiertas: {{ post_count|e }}</p><p>Colas totales: {{ queue_count|e }} · Partidas recientes: {{ match_count|e }}</p><p><a href="{{ base|e }}/scrims">Scrims</a> · <a href="{{ base|e }}/queues">Inhouses</a> · <a href="{{ base|e }}/leaderboard">Clasificación</a> · <a href="{{ base|e }}/recovery">Recuperación</a></p><p>Las partidas antiguas de Red Config conservan su gestión en Discord.</p></div>'
+        path = urlsplit(kwargs.get("request_url", "")).path.rstrip("/")
+        base = path.rsplit("/", 1)[0] if path.endswith("/overview") else path
+        return {"status": 0, "web_content": {"source": source, "queue_count": len(queues), "open_queues": sum(bool(q.get("enabled")) for q in queues), "match_count": len(matches), "active_matches": active_matches, "post_count": len(posts), "base": base}}
 
     @dashboard_page(name="leaderboard", description="Clasificación competitiva", methods=("GET",), context_ids=["guild_id", "user_id"], optional_kwargs=["scope", "page"])
     async def rpc_leaderboard(self, guild_id: int, **kwargs):
@@ -517,8 +544,9 @@ class DashboardIntegration:
             except (ValueError, sqlite3.Error, discord.HTTPException):
                 return _error("No se pudo actualizar la cola.")
         rows = await self._identity_call(self.queues.list_queues, guild.id)
-        source = '<div class="trini-tp-settings"><h3>Colas</h3><table class="table"><tr><th>ID</th><th>Nombre</th><th>Canal</th><th>Abierta</th><th>Confirmación</th></tr>{% for q in rows %}<tr><td><a href="?queue_id={{ q.id|e }}">{{ q.id|e }}</a></td><td>{{ q.name|e }}</td><td>{{ q.channel_id|e }}</td><td>{{ q.enabled|e }}</td><td>{{ q.ready_seconds|e }}</td></tr>{% endfor %}</table>{{ form|safe }}</div>'
-        return {"status": 0, "web_content": {"source": source, "form": form, "rows": rows}}
+        reservations = await self._identity_call(self.queues.pending_for_guild, guild.id)
+        source = '<div class="trini-tp-settings"><h3>Colas</h3><div class="table-responsive"><table class="table"><tr><th>ID</th><th>Nombre</th><th>Canal</th><th>Abierta</th><th>Confirmación</th></tr>{% for q in rows %}<tr><td><a href="?queue_id={{ q.id|e }}">{{ q.id|e }}</a></td><td>{{ q.name|e }}</td><td>{{ q.channel_id|e }}</td><td>{% if q.enabled %}Sí{% else %}No{% endif %}</td><td>{{ q.ready_seconds|e }} s</td></tr>{% endfor %}</table></div><h4>Confirmaciones pendientes</h4><div class="table-responsive"><table class="table"><tr><th>Reserva</th><th>Cola</th><th>Caducidad</th></tr>{% for r in reservations %}<tr><td>{{ r.id|e }}</td><td>{{ r.queue_id|e }}</td><td>{{ r.expires_at|e }}</td></tr>{% endfor %}</table></div>{{ form|safe }}</div>'
+        return {"status": 0, "web_content": {"source": source, "form": form, "rows": rows, "reservations": reservations}}
 
     @dashboard_page(name="rating", description="Ámbitos y reglas de MMR", methods=("GET", "POST"), context_ids=["guild_id", "user_id"], optional_kwargs=["scope", "queue_id"])
     async def rpc_rating(self, guild_id: int, **kwargs):
@@ -682,7 +710,7 @@ class DashboardIntegration:
         source = '<div class="trini-tp-settings"><h3>Identidades de jugadores</h3><p>Los Riot ID son declaraciones de la comunidad; no se verifica la titularidad.</p>{{ form|safe }}{% if profile %}<h4>Cuentas</h4><ul>{% for a in profile.accounts %}<li>{{ a[0]|e }} · {{ a[1]|e }}{% if a[2] %} · principal{% endif %}</li>{% endfor %}</ul><h4>Alias</h4><ul>{% for a in profile.aliases %}<li>{{ a|e }}</li>{% endfor %}</ul><h4>Historial de nombres</h4><ul>{% for a in profile.history %}<li>{{ a[0]|e }} · {{ a[1]|e }}</li>{% endfor %}</ul><h4>Cambios recientes</h4><ul>{% for e in events %}<li>{{ e[5]|e }} · actor {{ e[0]|e }} · {{ e[1]|e }} · {{ (e[3] or "—")|e }} → {{ (e[4] or "—")|e }}</li>{% endfor %}</ul>{% endif %}</div>'
         return {"status": 0, "web_content": {"source": source, "form": form, "profile": profile, "events": events}}
 
-    @dashboard_page(name="scrims", description="Encuentros de entrenamiento", methods=("GET", "POST"), context_ids=["guild_id", "user_id"])
+    @dashboard_page(name="scrims", description="Publicaciones y encuentros de Scrims", methods=("GET", "POST"), context_ids=["guild_id", "user_id"], optional_kwargs=["page"])
     async def rpc_scrims(self, guild_id: int, **kwargs):
         guild = self.bot.get_guild(guild_id)
         if guild is None:
@@ -690,9 +718,15 @@ class DashboardIntegration:
         denied = await self._dashboard_denied(guild, kwargs, mod=True)
         if denied:
             return denied
+        try:
+            page = int(_query(kwargs, "page", 0))
+            if page < 0 or page > 100000:
+                raise ValueError("Invalid page")
+        except (TypeError, ValueError):
+            return _error("Página o ámbito inválido.")
         import wtforms
         class ScrimForm(kwargs["Form"]):
-            encounter_id = wtforms.IntegerField("ID de encuentro", validators=[wtforms.validators.InputRequired(), wtforms.validators.NumberRange(min=1)])
+            encounter_id = wtforms.IntegerField("ID de encuentro de Scrim nueva", validators=[wtforms.validators.InputRequired(), wtforms.validators.NumberRange(min=1)])
             action = wtforms.SelectField("Acción", choices=[("history", "Consultar historial"), ("close", "Finalizar encuentro"), ("reopen", "Reabrir encuentro")])
             submit = wtforms.SubmitField("Aplicar")
         form = ScrimForm()
@@ -709,8 +743,12 @@ class DashboardIntegration:
                 return _error("No se pudo gestionar el encuentro.")
         posts = await self._identity_call(self.training.list_posts, guild.id)
         posts = [{key: item[key] for key in ("id", "status", "start_at")} for item in posts]
-        source = '<div class="trini-tp-settings"><h3>Scrims</h3><table class="table"><tr><th>Publicación</th><th>Estado</th><th>Inicio</th></tr>{% for p in posts %}<tr><td>{{ p.id|e }}</td><td>{{ p.status|e }}</td><td>{{ p.start_at|e }}</td></tr>{% endfor %}</table>{{ form|safe }}{% if history is not none %}<h4>Historial</h4><ul>{% for g in history %}<li>Partida {{ g.id|e }} · {{ g.status|e }} · {{ (g.winner or "—")|e }}</li>{% endfor %}</ul>{% endif %}</div>'
-        return {"status": 0, "web_content": {"source": source, "form": form, "posts": posts, "history": history}}
+        legacy = await self.config.guild(guild).scrims()
+        legacy_posts = [{"id": item.get("id"), "status": item.get("status"), "start": item.get("start"), "score": item.get("score")} for item in legacy.values()]
+        legacy_posts.sort(key=lambda item: int(item.get("id") or 0), reverse=True)
+        start = page * 20
+        source = '<div class="trini-tp-settings"><h3>Scrims nuevas</h3><p>Las publicaciones S- y sus encuentros tienen identificadores distintos.</p><div class="table-responsive"><table class="table"><tr><th>Publicación</th><th>Estado</th><th>Inicio</th></tr>{% for p in posts %}<tr><td>S-{{ p.id|e }}</td><td>{{ p.status|e }}</td><td>{{ p.start_at|e }}</td></tr>{% endfor %}</table></div><h4>Gestionar encuentro de Scrim nueva</h4>{{ form|safe }}{% if history is not none %}<h4>Partidas del encuentro</h4><ul>{% for g in history %}<li>Partida {{ g.id|e }} · {{ g.status|e }} · {{ (g.winner or "—")|e }}</li>{% endfor %}</ul>{% endif %}<h3>Scrims heredadas</h3><p>Las publicaciones L- se gestionan con los comandos heredados de Discord.</p><div class="table-responsive"><table class="table"><tr><th>Publicación</th><th>Estado</th><th>Inicio</th><th>Resultado histórico</th></tr>{% for p in legacy %}<tr><td>L-{{ p.id|e }}</td><td>{{ p.status|e }}</td><td>{{ p.start|e }}</td><td>{{ (p.score or "—")|e }}</td></tr>{% endfor %}</table></div><p>{% if page > 0 %}<a href="?page={{ (page-1)|e }}">Anterior</a> · {% endif %}Página {{ (page+1)|e }}{% if has_next %} · <a href="?page={{ (page+1)|e }}">Siguiente</a>{% endif %}</p></div>'
+        return {"status": 0, "web_content": {"source": source, "form": form, "posts": posts, "legacy": legacy_posts[start:start + 20], "history": history, "page": page, "has_next": start + 20 < len(legacy_posts)}}
 
     @dashboard_page(name="recovery", description="Recuperación de controles", methods=("GET", "POST"), context_ids=["guild_id", "user_id"])
     async def rpc_recovery(self, guild_id: int, **kwargs):
@@ -723,8 +761,8 @@ class DashboardIntegration:
         import discord
         import wtforms
         class RecoveryForm(kwargs["Form"]):
-            action = wtforms.SelectField("Acción", choices=[("queue", "Restaurar cola"), ("ready", "Restaurar confirmación"), ("lobby", "Restaurar lobby"), ("rankings", "Actualizar clasificaciones"), ("post_ranking", "Publicar clasificación")])
-            resource_id = wtforms.IntegerField("ID de cola, reserva o canal", validators=[wtforms.validators.Optional(), wtforms.validators.NumberRange(min=1)])
+            action = wtforms.SelectField("Acción", choices=[("queue", "Restaurar cola"), ("ready", "Restaurar confirmación"), ("lobby", "Restaurar lobby"), ("scrim_thread", "Recuperar hilo de Scrim"), ("scrim_panel", "Restaurar controles de Scrim"), ("rankings", "Actualizar clasificaciones"), ("post_ranking", "Publicar clasificación")])
+            resource_id = wtforms.IntegerField("ID de cola, reserva, encuentro o canal", validators=[wtforms.validators.Optional(), wtforms.validators.NumberRange(min=1)])
             scope = wtforms.IntegerField("Ámbito de clasificación (0 = global)", default=0, validators=[wtforms.validators.InputRequired(), wtforms.validators.NumberRange(min=0)])
             submit = wtforms.SubmitField("Recuperar")
         form = RecoveryForm()
@@ -741,6 +779,30 @@ class DashboardIntegration:
                     await self._inhouse_restore_queue(guild, resource)
                 elif action == "lobby":
                     await self._inhouse_open_lobby(guild, resource)
+                elif action in ("scrim_thread", "scrim_panel"):
+                    encounter = await self._identity_call(self.training.get_encounter, guild.id, resource)
+                    if action == "scrim_thread":
+                        post = await self._identity_call(self.training.get_post, guild.id, encounter["post_id"])
+                        channel = guild.get_channel(post["channel_id"])
+                        if not isinstance(channel, discord.TextChannel):
+                            raise ValueError("Scrim publication channel is unavailable")
+                        await self._training_open_thread(guild, resource, channel)
+                    else:
+                        from .training_ui import EncounterView
+                        thread = guild.get_thread(encounter["thread_id"]) if encounter["thread_id"] else None
+                        games = await self._identity_call(self.training.history, guild.id, resource)
+                        if thread is None or thread.type != discord.ChannelType.private_thread or not games:
+                            raise ValueError("Scrim thread or game is unavailable")
+                        proposal = await self._identity_call(self.training.pending_proposal, guild.id, resource)
+                        message = await thread.send("Controles de Scrim restaurados.", view=EncounterView(self))
+                        try:
+                            await self._identity_call(self.training.bind_control, guild.id, resource, message.id, games[-1]["id"], proposal["id"] if proposal else None)
+                        except Exception:
+                            try:
+                                await message.edit(view=None)
+                            except discord.HTTPException:
+                                log.warning("Could not disable unbound Scrim controls")
+                            raise
                 elif action == "rankings":
                     if await self._refresh_inhouse_boards(guild):
                         raise ValueError("Some leaderboard messages could not be refreshed")
@@ -758,7 +820,7 @@ class DashboardIntegration:
                         except discord.HTTPException:
                             pass
                         raise
-                else:
+                elif action == "ready":
                     reservation = await self._identity_call(self.queues.get_reservation, guild.id, resource)
                     if reservation["status"] != "ready":
                         raise ValueError("Ready check is no longer active")
@@ -773,8 +835,10 @@ class DashboardIntegration:
                             reservation["notice_message_id"] = None
                     if not reservation["notice_message_id"]:
                         await self._inhouse_publish_ready(guild, resource)
-                await self._identity_call(self.moderation.record_action, guild.id, kwargs["user"].id, {"queue": "recover_queue", "ready": "recover_ready", "lobby": "recover_lobby", "rankings": "refresh_rankings", "post_ranking": "post_ranking"}[action], resource or "")
+                else:
+                    raise ValueError("Invalid recovery action")
+                await self._identity_call(self.moderation.record_action, guild.id, kwargs["user"].id, {"queue": "recover_queue", "ready": "recover_ready", "lobby": "recover_lobby", "scrim_thread": "recover_scrim_thread", "scrim_panel": "recover_scrim_panel", "rankings": "refresh_rankings", "post_ranking": "post_ranking"}[action], resource or "")
                 return {"status": 0, "notifications": [{"message": "Recuperación solicitada.", "category": "success"}], "redirect_url": kwargs["request_url"]}
             except (ValueError, sqlite3.Error, discord.HTTPException):
                 return _error("No se pudo recuperar el recurso; comprueba el estado y los permisos.")
-        return {"status": 0, "web_content": {"source": '<div class="trini-tp-settings"><h3>Recuperación</h3><p>El ID de reserva aparece en el control de confirmación.</p>{{ form|safe }}</div>', "form": form}}
+        return {"status": 0, "web_content": {"source": '<div class="trini-tp-settings"><h3>Recuperación</h3><p>Usa el ID de encuentro para recuperar su hilo privado o sus controles; el ID de reserva aparece en la confirmación. Restaurar controles publica un mensaje nuevo; recuperar un hilo puede crear otro si falta. Actualizar clasificaciones modifica los mensajes existentes.</p>{{ form|safe }}</div>', "form": form}}

@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import tempfile
 import unittest
 import sqlite3
@@ -43,6 +44,13 @@ class TrainingTests(unittest.TestCase):
         self.store.start_game(1, game, 101)
         self.store.start_game(1, game, 102)
         return game
+
+    def test_scrim_preferences_are_persisted_without_reinterpreting_games(self):
+        details = {"side": "open", "looks_for": "open", "tier_min": "Diamante", "tier_max": "Master", "fearless": True}
+        post = self.store.create_post(1, 200, 42, 1000, details, now=100)
+        self.store.initialize()
+        self.assertEqual(json.loads(self.store.get_post(1, post)["details"]), details)
+        self.assertEqual(self.store.history(1, self.encounter), [])
 
     def test_two_games_have_independent_lineups_results_and_photos(self):
         first = self.game()

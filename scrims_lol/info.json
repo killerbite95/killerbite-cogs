@@ -1,7 +1,7 @@
 {
     "author": ["Killerbite95"],
     "name": "ScrimsLoL",
-    "short": "Board de scrims de League of Legends por servidor, con equipos, roster y suplentes.",
+    "short": "Scrims, Inhouses, colas, MMR, clasificaciones y drafts opcionales de League of Legends.",
     "description": "Gestiona scrims de League of Legends dentro de un servidor. Incluye equipos con capitan, roster de titulares y suplentes, y la base para la board de scrims: posts de equipo, mix o abiertos, apuntados gestionados por el bot, cierre de partida con marcador y fotos opcionales como prueba.",
     "install_msg": "ScrimsLoL instalado.\n\nCrea tu equipo con `/scrims team create <nombre>` (también vale `[p]scrims team create`).",
     "end_user_data_statement": "This cog stores Discord user IDs for teams and scrims, and player-declared Riot IDs, account name history, and aliases for each server.",

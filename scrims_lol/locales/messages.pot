@@ -2578,3 +2578,141 @@ msgstr ""
 
 msgid "{champion} · K/D/A {stats} · CS {cs} · Gold {gold}\nUnconfirmed suggestion; not assigned to a player."
 msgstr ""
+
+msgid "Configure integration token"
+msgstr ""
+
+msgid "API token"
+msgstr ""
+
+msgid "Only the bot owner can configure credentials."
+msgstr ""
+
+msgid "The token cannot be empty."
+msgstr ""
+
+msgid "Could not save credentials."
+msgstr ""
+
+msgid "Credentials saved. Integrations remain unchanged."
+msgstr ""
+
+msgid "Use the slash command to configure credentials privately."
+msgstr ""
+
+msgid "Choose nan or arencup and set or remove."
+msgstr ""
+
+msgid "Could not remove credentials."
+msgstr ""
+
+msgid "Credentials removed. Integration settings remain unchanged."
+msgstr ""
+
+msgid "Rank range"
+msgstr ""
+
+msgid "Draft preference"
+msgstr ""
+
+msgid "Fearless · preference only"
+msgstr ""
+
+msgid "Scrim search #{id}"
+msgstr ""
+
+msgid "Scrim encounter #{id}"
+msgstr ""
+
+msgid "Accept Scrim"
+msgstr ""
+
+msgid "Record Scrim result"
+msgstr ""
+
+msgid "Scrim search published."
+msgstr ""
+
+msgid "You joined the scrim search."
+msgstr ""
+
+msgid "You left the scrim search."
+msgstr ""
+
+msgid "Use the scrim subcommands in the private encounter thread."
+msgstr ""
+
+msgid "Scrim controls restored."
+msgstr ""
+
+msgid "Scrim search cancelled."
+msgstr ""
+
+msgid "Could not publish scrim search. Contact staff."
+msgstr ""
+
+msgid "Scrim #{id} · {start}"
+msgstr ""
+
+msgid "Could not update scrim."
+msgstr ""
+
+msgid "Scrim matched: <#{thread}> · game #{game}."
+msgstr ""
+
+msgid "Could not load scrim."
+msgstr ""
+
+msgid "Scrim thread: <#{id}>."
+msgstr ""
+
+msgid "Could not open private scrim thread."
+msgstr ""
+
+msgid "Scrim matched, but the private thread could not be created. Use /scrims training thread with encounter ID {id}."
+msgstr ""
+
+msgid "New Scrims use independent games. Use /scrims training for lineups, results and voluntary continuation."
+msgstr ""
+
+msgid "Last role"
+msgstr ""
+
+msgid "Use this in the private Scrim thread."
+msgstr ""
+
+msgid "Invalid Scrim action"
+msgstr ""
+
+msgid "A private Scrim thread is required"
+msgstr ""
+
+msgid "🎯 Legacy Scrim L-{id} · {side}"
+msgstr ""
+
+msgid "Scrim search S-{id}"
+msgstr ""
+
+msgid "Legacy Scrim L-{id} · {side} → {looks} · {start}"
+msgstr ""
+
+msgid "New Scrim S-{id} · {start}"
+msgstr ""
+
+msgid "Use a legacy Scrim ID such as L-1. New Scrims use S-IDs and publication buttons."
+msgstr ""
+
+msgid "Use a new Scrim ID such as S-1."
+msgstr ""
+
+msgid "Scrim publication not found."
+msgstr ""
+
+msgid "Scrim S-{id} · {status}\nOpen the publication: {link}"
+msgstr ""
+
+msgid "Scrim S-{id} · {status} · publication message unavailable."
+msgstr ""
+
+msgid "**Scrims**\n`{create}` — publish a new Scrim. `{list}` — list open publications.\n**New Scrims (S-ID):** use the publication buttons to join or accept. `{new_info} S-1` shows the publication; `{new_cancel} S-1` cancels it. Use `{training}` in the private thread for independent games, results and voluntary continuation.\n**Legacy Scrims (L-ID):** use `{info}`, `{join}`, `{leave}`, `{close}`, `{cancel}` or `{photo}` with an L-ID, for example L-1.\n`{team}` — manage teams. `{identity}` — manage player identity."
+msgstr ""

@@ -85,6 +85,8 @@ from .rating_math import RatingRules, rate_match
 from .rating_store import RatingStore
 from .moderation_store import ModerationStore
 from .training_ui import TrainingPostView, EncounterView, ResultChoice, ResultDecisionView, LineupView
+from .credential_modal import CredentialModal, SERVICES as CREDENTIAL_SERVICES
+from .position_icons import PositionIcons
 
 _ = Translator("ScrimsLoL", __file__)
 log = logging.getLogger("red.killerbite-cogs.scrims_lol")
@@ -300,6 +302,18 @@ def _scrims_path(ctx: commands.Context, *parts: str) -> str:
     return " ".join([f"{ctx.clean_prefix}scrims", *parts])
 
 
+def _publication_id(value, namespace):
+    """Require the visible namespace before resolving a publication ID."""
+    text = str(value).strip()
+    prefix = namespace + "-"
+    if not text.upper().startswith(prefix):
+        return None
+    number = text[len(prefix):]
+    if not number.isascii() or not number.isdecimal() or len(number) > 18 or int(number) < 1:
+        return None
+    return int(number)
+
+
 class ScoreModal(discord.ui.Modal):
     """Captura el marcador al cerrar un scrim."""
 
@@ -364,7 +378,7 @@ class SlotSelect(discord.ui.Select):
             options.append(
                 discord.SelectOption(
                     label="{side} · {lane}".format(side=side_label, lane=_lane_label(lane)),
-                    emoji=LANE_EMOJI.get(lane),
+                    emoji=cog.position_icon(lane),
                     value="{side}:{lane}".format(side=side_key, lane=lane),
                 )
             )
@@ -529,7 +543,7 @@ class NanReviewView(discord.ui.View):
 
 @cog_i18n(_)
 class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
-    """Scrim board for League of Legends: teams, sign-ups and match records."""
+    """Scrims, Inhouses, colas, MMR, clasificaciones y drafts opcionales de League of Legends."""
 
     __author__ = "Killerbite95"
     __version__ = "0.4.0"
@@ -570,6 +584,8 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
         self._inhouse_board_locks = defaultdict(asyncio.Lock)
         self._inhouse_result_locks = defaultdict(asyncio.Lock)
         self._training_views = []
+        self.position_icons = PositionIcons()
+        self._position_icons_task = None
         self._identity_call = IdentityService().call
 
     async def cog_load(self) -> None:
@@ -595,11 +611,14 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
             except (sqlite3.Error, discord.HTTPException):
                 log.warning("Could not recover leaderboard messages for guild %s", guild.id)
         self._identity_active = True
+        self._position_icons_task = asyncio.create_task(self._load_position_icons())
         if not self.expire_loop.is_running():
             self.expire_loop.start()
 
     def cog_unload(self) -> None:
         self._identity_active = False
+        if self._position_icons_task is not None:
+            self._position_icons_task.cancel()
         if self._arencup_task is not None:
             self._arencup_task.cancel()
         if self._nan_task is not None:
@@ -618,6 +637,20 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
     def format_help_for_context(self, ctx: commands.Context) -> str:
         pre = super().format_help_for_context(ctx)
         return _("{pre}\n\nVersion: {version}").format(pre=pre, version=self.__version__)
+
+    async def _load_position_icons(self):
+        try:
+            await self.bot.wait_until_ready()
+            while True:
+                await self.position_icons.refresh(self.bot)
+                await asyncio.sleep(600)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.warning("Could not load application position emojis; using Unicode")
+
+    def position_icon(self, lane):
+        return self.position_icons.get(lane)
 
     def _delete_local_user(self, user_id: int):
         # Keep the service lock for the entire local deletion sequence.
@@ -870,12 +903,12 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
             else:
                 member = guild.get_member(uid)
                 who = member.mention if member else f"<@{uid}>"
-            lines.append("{emoji} {label} · {who}".format(emoji=LANE_EMOJI.get(lane, ""), label=_lane_label(lane), who=who))
+            lines.append("{emoji} {label} · {who}".format(emoji=self.position_icon(lane), label=_lane_label(lane), who=who))
         return "\n".join(lines)
 
     def _scrim_embed(self, guild: discord.Guild, scrim: dict) -> discord.Embed:
         status = scrim.get("status", "open")
-        title = _("🎯 Scrim #{id} · {side}").format(id=scrim.get("id", "?"), side=scrim.get("side", {}).get("label", "?"))
+        title = _("🎯 Legacy Scrim L-{id} · {side}").format(id=scrim.get("id", "?"), side=scrim.get("side", {}).get("label", "?"))
         embed = discord.Embed(title=title, colour=STATUS_COLORS.get(status, COLOR_TEAM))
 
         embed.add_field(name=_("Status"), value=_status_label(status), inline=True)
@@ -2363,6 +2396,29 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
         if ctx.invoked_subcommand is None:
             await self._reply(ctx, self._scrims_help_text(ctx))
 
+    @scrims.command(name="credentials")
+    async def scrims_credentials(self, ctx: commands.Context, service: str, action: str = "set") -> None:
+        """Set or remove an integration token privately; bot owner only."""
+        if not await self.bot.is_owner(ctx.author):
+            await self._reply(ctx, _("Only the bot owner can configure credentials."))
+            return
+        if ctx.interaction is None:
+            await self._reply(ctx, _("Use the slash command to configure credentials privately."))
+            return
+        service, action = service.strip().casefold(), action.strip().casefold()
+        if service not in CREDENTIAL_SERVICES or action not in ("set", "remove"):
+            await self._reply(ctx, _("Choose nan or arencup and set or remove."))
+            return
+        if action == "set":
+            await ctx.interaction.response.send_modal(CredentialModal(self.bot, ctx.author.id, service))
+            return
+        try:
+            await self.bot.remove_shared_api_tokens(CREDENTIAL_SERVICES[service], "api_key")
+        except Exception:
+            await self._reply(ctx, _("Could not remove credentials."))
+            return
+        await self._reply(ctx, _("Credentials removed. Integration settings remain unchanged."))
+
     @scrims.group(name="identity")
     async def scrims_identity(self, ctx: commands.Context) -> None:
         """Manage your declared League of Legends identities."""
@@ -2586,15 +2642,12 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
     def _scrims_help_text(self, ctx: commands.Context) -> str:
         return _(
             "**Scrims**\n"
-            "`{create}` — publish a scrim.\n"
-            "`{list}` — see the open scrims.\n"
-            "`{info}` — details of one scrim.\n"
-            "`{join}` / `{leave}` — sign up (with your role) or leave the opponent side.\n"
-            "`{close}` — close it with a score.\n"
-            "`{cancel}` — cancel it.\n"
-            "`{photo}` — attach a screenshot of a game.\n"
-            "`{team}` — manage teams.\n"
-            "`{identity}` — manage player identity."
+            "`{create}` — publish a new Scrim. `{list}` — list open publications.\n"
+            "**New Scrims (S-ID):** use the publication buttons to join or accept. "
+            "`{new_info} S-1` shows the publication; `{new_cancel} S-1` cancels it. "
+            "Use `{training}` in the private thread for independent games, results and voluntary continuation.\n"
+            "**Legacy Scrims (L-ID):** use `{info}`, `{join}`, `{leave}`, `{close}`, `{cancel}` or `{photo}` with an L-ID, for example L-1.\n"
+            "`{team}` — manage teams. `{identity}` — manage player identity."
         ).format(
             create=_scrims_path(ctx, "create"),
             list=_scrims_path(ctx, "list"),
@@ -2604,18 +2657,36 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
             close=_scrims_path(ctx, "close"),
             cancel=_scrims_path(ctx, "cancel"),
             photo=_scrims_path(ctx, "photo"),
+            new_info=_scrims_path(ctx, "training", "info"),
+            new_cancel=_scrims_path(ctx, "training", "cancel"),
+            training=_scrims_path(ctx, "training"),
             team=_scrims_path(ctx, "team"),
             identity=_scrims_path(ctx, "identity"),
         )
+
+    async def _legacy_publication_id(self, ctx, value):
+        scrim_id = _publication_id(value, "L")
+        if scrim_id is None:
+            await self._reply(ctx, _("Use a legacy Scrim ID such as L-1. New Scrims use S-IDs and publication buttons."))
+        return scrim_id
 
     async def _training_current(self, interaction):
         if interaction.guild is None or interaction.channel is None:
             raise TrainingError("This only works in a server.")
         encounter = await self._identity_call(self.training.encounter_by_thread, interaction.guild.id, interaction.channel.id)
         if encounter is None:
-            raise TrainingError("Use this in the private training thread.")
+            raise TrainingError("Use this in the private Scrim thread.")
         games = await self._identity_call(self.training.history, interaction.guild.id, encounter["id"])
         return encounter, games[-1] if games else None
+
+    @staticmethod
+    def _scrim_preferences(embed, details):
+        low, high = details.get("tier_min"), details.get("tier_max")
+        if low or high:
+            value = f"{low or '—'} → {high or '—'}"
+            embed.add_field(name=_("Rank range"), value=discord.utils.escape_mentions(discord.utils.escape_markdown(value)), inline=True)
+        if details.get("fearless"):
+            embed.add_field(name=_("Draft preference"), value=_("Fearless · preference only"), inline=True)
 
     async def _refresh_training_post(self, guild, channel, message_id):
         post = await self._identity_call(self.training.post_by_message, guild.id, message_id)
@@ -2626,12 +2697,13 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
             if not post:
                 return
             details = json.loads(post["details"])
-            embed = discord.Embed(title=_("Training search #{id}").format(id=post["id"]),
+            embed = discord.Embed(title=_("Scrim search S-{id}").format(id=post["id"]),
                                   description=_("{side} is looking for {rival} · {time}").format(side=_side_kind_label(details["side"]), rival=_side_kind_label(details["looks_for"]), time=_fmt_when(post["start_at"])), colour=COLOR_TEAM)
             if details.get("contact"):
                 embed.add_field(name=_("Contact"), value=details["contact"], inline=False)
+            self._scrim_preferences(embed, details)
             for side in ("a", "b"):
-                lines = [f"{slot['lane']}: <@{slot['user_id']}>" for slot in post["signups"] if slot["side"] == side]
+                lines = [f"{self.position_icon(slot['lane'])} {slot['lane'].upper()}: <@{slot['user_id']}>" for slot in post["signups"] if slot["side"] == side]
                 embed.add_field(name=_("Side {side}").format(side=side.upper()), value="\n".join(lines) or "—", inline=True)
             if post["status"] != "open":
                 embed.add_field(name=_("Status"), value=_(post["status"].title()), inline=False)
@@ -2648,9 +2720,9 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                 raise TrainingError("Publication not found")
             await self._identity_call(self.training.signup, interaction.guild.id, post["id"], interaction.user.id, side, lane)
             await self._refresh_training_post(interaction.guild, interaction.channel, message_id)
-            await interaction.followup.send(_("You joined the training search."), ephemeral=True)
+            await interaction.followup.send(_('You joined the scrim search.'), ephemeral=True)
         except (TrainingError, sqlite3.Error) as exc:
-            await interaction.followup.send(_(str(exc)) if isinstance(exc, TrainingError) else _("Could not update training."), ephemeral=True)
+            await interaction.followup.send(_(str(exc)) if isinstance(exc, TrainingError) else _('Could not update scrim.'), ephemeral=True)
 
     async def training_leave_interaction(self, interaction):
         try:
@@ -2659,9 +2731,9 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                 raise TrainingError("Publication not found")
             await self._identity_call(self.training.leave_post, interaction.guild.id, post["id"], interaction.user.id)
             await self._refresh_training_post(interaction.guild, interaction.channel, interaction.message.id)
-            await interaction.followup.send(_("You left the training search."), ephemeral=True)
+            await interaction.followup.send(_('You left the scrim search.'), ephemeral=True)
         except (TrainingError, sqlite3.Error) as exc:
-            await interaction.followup.send(_(str(exc)) if isinstance(exc, TrainingError) else _("Could not update training."), ephemeral=True)
+            await interaction.followup.send(_(str(exc)) if isinstance(exc, TrainingError) else _('Could not update scrim.'), ephemeral=True)
 
     async def _training_open_thread(self, guild, encounter_id, channel):
         encounter = await self._identity_call(self.training.get_encounter, guild.id, encounter_id)
@@ -2674,7 +2746,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                     await self._identity_call(self.training.replace_missing_thread, guild.id, encounter_id, encounter["thread_id"])
             if existing is not None:
                 return encounter["thread_id"]
-        thread = await channel.create_thread(name=f"Training #{encounter_id}", type=discord.ChannelType.private_thread,
+        thread = await channel.create_thread(name=f"Scrim #{encounter_id}", type=discord.ChannelType.private_thread,
                                              invitable=False, auto_archive_duration=1440)
         try:
             games = await self._identity_call(self.training.history, guild.id, encounter_id)
@@ -2685,7 +2757,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                 member = guild.get_member(user_id) if user_id else None
                 if member:
                     await thread.add_user(member)
-            embed = discord.Embed(title=_("Training encounter #{id}").format(id=encounter_id),
+            embed = discord.Embed(title=_("Scrim encounter #{id}").format(id=encounter_id),
                                   description=_("Side A: {a} · Side B: {b}. Use /scrims training slot to set lineups. Each game is independent.").format(a=f"<@{encounter['captain_a']}>", b=f"<@{encounter['captain_b']}>"), colour=COLOR_TEAM)
             if encounter.get("team_a_name") or encounter.get("team_b_name"):
                 embed.add_field(name=_("Teams"), value=f"A: {encounter.get('team_a_name') or '—'} · B: {encounter.get('team_b_name') or '—'}", inline=False)
@@ -2729,11 +2801,11 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                 thread_id = await self._training_open_thread(interaction.guild, encounter_id, interaction.channel)
             except (discord.HTTPException, TrainingError):
                 log.exception("Could not open private training thread")
-                await interaction.followup.send(_("Training matched, but the private thread could not be created. Use /scrims training thread with encounter ID {id}.").format(id=encounter_id), ephemeral=True)
+                await interaction.followup.send(_('Scrim matched, but the private thread could not be created. Use /scrims training thread with encounter ID {id}.').format(id=encounter_id), ephemeral=True)
                 return
-            await interaction.followup.send(_("Training matched: <#{thread}> · game #{game}.").format(thread=thread_id, game=game_id), ephemeral=True)
+            await interaction.followup.send(_('Scrim matched: <#{thread}> · game #{game}.').format(thread=thread_id, game=game_id), ephemeral=True)
         except (TrainingError, sqlite3.Error) as exc:
-            await interaction.followup.send(_(str(exc)) if isinstance(exc, TrainingError) else _("Could not update training."), ephemeral=True)
+            await interaction.followup.send(_(str(exc)) if isinstance(exc, TrainingError) else _('Could not update scrim.'), ephemeral=True)
 
     async def training_result_modal(self, interaction):
         try:
@@ -2743,7 +2815,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                 raise TrainingError("This control is outdated")
             await interaction.response.send_message(_("Choose the winning side."), view=ResultChoice(self, game["id"], interaction.user.id), ephemeral=True)
         except (TrainingError, sqlite3.Error) as exc:
-            await interaction.response.send_message(_(str(exc)) if isinstance(exc, TrainingError) else _("Could not load training."), ephemeral=True)
+            await interaction.response.send_message(_(str(exc)) if isinstance(exc, TrainingError) else _('Could not load scrim.'), ephemeral=True)
 
     async def training_result_interaction(self, interaction, game_id, winner):
         try:
@@ -2758,7 +2830,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                 log.exception("Could not publish result controls")
             await interaction.followup.send(_("Result proposed; awaiting the opposing side."), ephemeral=True)
         except (TrainingError, MatchError, sqlite3.Error) as exc:
-            await interaction.followup.send(_(str(exc)) if isinstance(exc, (TrainingError, MatchError)) else _("Could not update training."), ephemeral=True)
+            await interaction.followup.send(_(str(exc)) if isinstance(exc, (TrainingError, MatchError)) else _('Could not update scrim.'), ephemeral=True)
 
     async def training_decision(self, interaction, accept):
         try:
@@ -2778,7 +2850,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                 log.warning("Could not announce match result decision")
             await interaction.followup.send(message, ephemeral=True)
         except (TrainingError, MatchError, sqlite3.Error) as exc:
-            await interaction.followup.send(_(str(exc)) if isinstance(exc, (TrainingError, MatchError)) else _("Could not update training."), ephemeral=True)
+            await interaction.followup.send(_(str(exc)) if isinstance(exc, (TrainingError, MatchError)) else _('Could not update scrim.'), ephemeral=True)
 
     async def training_lineup_panel(self, interaction):
         try:
@@ -2788,7 +2860,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                 raise TrainingError("This control is outdated")
             await interaction.followup.send(_("Choose a player and position for your side."), view=LineupView(self, interaction.user.id, game["id"]), ephemeral=True)
         except (TrainingError, sqlite3.Error) as exc:
-            await interaction.followup.send(_(str(exc)) if isinstance(exc, TrainingError) else _("Could not load training."), ephemeral=True)
+            await interaction.followup.send(_(str(exc)) if isinstance(exc, TrainingError) else _('Could not load scrim.'), ephemeral=True)
 
     async def training_slot_interaction(self, interaction, lane, player, game_id):
         try:
@@ -2814,7 +2886,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                 return
             await interaction.followup.send(_("Lineup updated for game #{id}.").format(id=game["id"]), ephemeral=True)
         except (TrainingError, sqlite3.Error) as exc:
-            await interaction.followup.send(_(str(exc)) if isinstance(exc, TrainingError) else _("Could not update training."), ephemeral=True)
+            await interaction.followup.send(_(str(exc)) if isinstance(exc, TrainingError) else _('Could not update scrim.'), ephemeral=True)
 
     async def training_button(self, interaction, action):
         try:
@@ -2854,17 +2926,17 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                     await self._identity_call(self.training.bind_control, guild_id, encounter_id, panel.id, new_id)
             await interaction.followup.send(message, ephemeral=True)
         except (TrainingError, sqlite3.Error) as exc:
-            await interaction.followup.send(_(str(exc)) if isinstance(exc, TrainingError) else _("Could not update training."), ephemeral=True)
+            await interaction.followup.send(_(str(exc)) if isinstance(exc, TrainingError) else _('Could not update scrim.'), ephemeral=True)
 
     @scrims.group(name="training")
     async def scrims_training(self, ctx: commands.Context) -> None:
-        """Manage individual training games."""
+        """Manage individual Scrim games."""
         if ctx.invoked_subcommand is None:
-            await self._reply(ctx, _("Use the training subcommands in the private encounter thread."))
+            await self._reply(ctx, _('Use the scrim subcommands in the private encounter thread.'))
 
     @scrims_training.command(name="thread")
     async def training_thread(self, ctx: commands.Context, encounter_id: int) -> None:
-        """Recover a missing private training thread."""
+        """Recover a missing private Scrim thread."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -2878,9 +2950,9 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
             if channel is None:
                 raise TrainingError("Publication channel not found")
             thread_id = await self._training_open_thread(guild, encounter_id, channel)
-            await self._reply(ctx, _("Training thread: <#{id}>.").format(id=thread_id))
+            await self._reply(ctx, _('Scrim thread: <#{id}>.').format(id=thread_id))
         except (TrainingError, discord.HTTPException, sqlite3.Error) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _("Could not open private training thread."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _('Could not open private scrim thread.'))
 
     @scrims_training.command(name="finish")
     async def training_finish(self, ctx: commands.Context) -> None:
@@ -2891,11 +2963,11 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
             await self._identity_call(self.training.close_encounter, ctx.guild.id, encounter["id"], ctx.author.id, await self.bot.is_mod(ctx.author))
             await self._reply(ctx, _("Encounter closed; pending results are retained."))
         except (TrainingError, sqlite3.Error) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _("Could not update training."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _('Could not update scrim.'))
 
     @scrims_training.command(name="panel")
     async def training_panel(self, ctx: commands.Context) -> None:
-        """Restore controls for the current training game or proposal."""
+        """Restore controls for the current Scrim game or proposal."""
         await ctx.defer(ephemeral=True)
         try:
             encounter, game = await self._training_current(ctx)
@@ -2904,7 +2976,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
             if ctx.author.id not in (encounter["captain_a"], encounter["captain_b"]) and not await self.bot.is_mod(ctx.author):
                 raise TrainingError("Only an encounter representative can do this")
             proposal = await self._identity_call(self.training.pending_proposal, ctx.guild.id, encounter["id"])
-            message = await ctx.channel.send(_("Training controls restored."), view=EncounterView(self))
+            message = await ctx.channel.send(_('Scrim controls restored.'), view=EncounterView(self))
             try:
                 await self._identity_call(self.training.bind_control, ctx.guild.id, encounter["id"], message.id, game["id"], proposal["id"] if proposal else None)
             except Exception:
@@ -2913,9 +2985,9 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                 except discord.HTTPException:
                     log.warning("Could not disable unbound training controls")
                 raise
-            await self._reply(ctx, _("Training controls restored."))
+            await self._reply(ctx, _('Scrim controls restored.'))
         except (TrainingError, sqlite3.Error, discord.HTTPException) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _("Could not update training."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _('Could not update scrim.'))
 
     @scrims_training.command(name="recover")
     async def training_recover(self, ctx: commands.Context, encounter_id: int) -> None:
@@ -2928,7 +3000,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
             await self._identity_call(self.training.reopen_encounter, guild.id, encounter_id, ctx.author.id, await self.bot.is_mod(ctx.author))
             await self._reply(ctx, _("Encounter reopened. Use the thread command if the thread is missing."))
         except (TrainingError, sqlite3.Error) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _("Could not update training."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _('Could not update scrim.'))
 
     @scrims_training.command(name="representative")
     async def training_representative(self, ctx: commands.Context, encounter_id: int, side: str, member: discord.Member) -> None:
@@ -2958,7 +3030,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                     return
             await self._reply(ctx, _("Representative updated. Reopen or recover the thread if necessary."))
         except (TrainingError, sqlite3.Error) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _("Could not update training."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _('Could not update scrim.'))
 
     @scrims_training.command(name="timeout")
     async def training_timeout(self, ctx: commands.Context, minutes: int) -> None:
@@ -2975,18 +3047,43 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
         await self.config.guild(guild).training_continuation_seconds.set(minutes * 60)
         await self._reply(ctx, _("Continuation timeout updated."))
 
-    @scrims_training.command(name="cancel")
-    async def training_cancel(self, ctx: commands.Context, post_id: int) -> None:
-        """Cancel an open training publication."""
+    @scrims_training.command(name="info")
+    async def training_info(self, ctx: commands.Context, post_id: str) -> None:
+        """Show a new Scrim publication by its S-ID."""
         guild = await self._require_guild(ctx)
         if guild is None:
+            return
+        parsed = _publication_id(post_id, "S")
+        if parsed is None:
+            await self._reply(ctx, _("Use a new Scrim ID such as S-1."))
+            return
+        try:
+            post = await self._identity_call(self.training.get_post, guild.id, parsed)
+        except (TrainingError, sqlite3.Error):
+            await self._reply(ctx, _("Scrim publication not found."))
+            return
+        if post.get("message_id"):
+            link = f"https://discord.com/channels/{guild.id}/{post['channel_id']}/{post['message_id']}"
+            await self._reply(ctx, _("Scrim S-{id} · {status}\nOpen the publication: {link}").format(id=parsed, status=post["status"], link=link))
+        else:
+            await self._reply(ctx, _("Scrim S-{id} · {status} · publication message unavailable.").format(id=parsed, status=post["status"]))
+
+    @scrims_training.command(name="cancel")
+    async def training_cancel(self, ctx: commands.Context, post_id: str) -> None:
+        """Cancel an open Scrim publication."""
+        guild = await self._require_guild(ctx)
+        if guild is None:
+            return
+        post_id = _publication_id(post_id, "S")
+        if post_id is None:
+            await self._reply(ctx, _("Use a new Scrim ID such as S-1."))
             return
         await ctx.defer(ephemeral=True)
         try:
             await self._identity_call(self.training.cancel_post, guild.id, post_id, ctx.author.id, await self.bot.is_mod(ctx.author))
-            await self._reply(ctx, _("Training search cancelled."))
+            await self._reply(ctx, _('Scrim search cancelled.'))
         except (TrainingError, sqlite3.Error) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _("Could not update training."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _('Could not update scrim.'))
 
     @scrims_training.command(name="slot")
     @app_commands.choices(lane=[app_commands.Choice(name=x.title(), value=x) for x in LANE_ROLES])
@@ -3017,7 +3114,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                     return
             await self._reply(ctx, _("Lineup updated for game #{id}.").format(id=game["id"]))
         except (TrainingError, sqlite3.Error) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _("Could not update training."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _('Could not update scrim.'))
 
     @scrims_training.command(name="blue")
     async def training_blue(self, ctx: commands.Context, side: str) -> None:
@@ -3030,7 +3127,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
             await self._identity_call(self.training.set_blue_side, ctx.guild.id, game["id"], ctx.author.id, side.casefold())
             await self._reply(ctx, _("Blue side updated."))
         except (TrainingError, sqlite3.Error) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _("Could not update training."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _('Could not update scrim.'))
 
     @scrims_training.command(name="clear")
     async def training_clear(self, ctx: commands.Context, lane: str) -> None:
@@ -3053,18 +3150,18 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                         return
             await self._reply(ctx, _("Lineup updated for game #{id}.").format(id=game["id"]))
         except (TrainingError, sqlite3.Error) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _("Could not update training."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _('Could not update scrim.'))
 
     @scrims_training.command(name="prepare")
     async def training_prepare(self, ctx: commands.Context, blue: str = "a") -> None:
-        """Prepare the next accepted training game."""
+        """Prepare the next accepted Scrim game."""
         await ctx.defer(ephemeral=True)
         try:
             encounter, _ = await self._training_current(ctx)
             game_id = await self._identity_call(self.training.prepare_game, ctx.guild.id, encounter["id"], ctx.author.id, blue.casefold())
             await self._reply(ctx, _("Prepare game #{id}.").format(id=game_id))
         except (TrainingError, sqlite3.Error) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _("Could not update training."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _('Could not update scrim.'))
 
     @scrims_training.command(name="action")
     @app_commands.choices(action=[app_commands.Choice(name=x, value=x) for x in ("start", "propose", "accept", "decline")])
@@ -3100,14 +3197,14 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                     panel = await ctx.channel.send(message, view=EncounterView(self))
                     await self._identity_call(self.training.bind_control, ctx.guild.id, encounter["id"], panel.id, game_id)
             else:
-                raise TrainingError("Invalid training action")
+                raise TrainingError("Invalid Scrim action")
             await self._reply(ctx, message)
         except (TrainingError, sqlite3.Error) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _("Could not update training."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _('Could not update scrim.'))
 
     @scrims_training.command(name="history")
     async def training_history(self, ctx: commands.Context, page: int = 1) -> None:
-        """Show individual games in this training encounter."""
+        """Show individual games in this Scrim encounter."""
         await ctx.defer(ephemeral=True)
         try:
             encounter, _ = await self._training_current(ctx)
@@ -3122,17 +3219,17 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                     duration = game["duration_seconds"]
                     lines.append(_("Duration: {duration}").format(duration=f"{duration // 60}:{duration % 60:02d}"))
                 for side in ("a", "b"):
-                    slots = [f"{slot['lane']}: <@{slot['user_id']}>" if slot["user_id"] else f"{slot['lane']}: —" for slot in game["lineups"] if slot["side"] == side]
+                    slots = [f"{self.position_icon(slot['lane'])} {slot['lane'].upper()}: <@{slot['user_id']}>" if slot["user_id"] else f"{self.position_icon(slot['lane'])} {slot['lane'].upper()}: —" for slot in game["lineups"] if slot["side"] == side]
                     lines.append(f"{side.upper()}: " + (", ".join(slots) or "—"))
                 lines.append(_("Screenshots: {count}").format(count=len(game["photos"])))
                 for stat in game["stats"]:
                     values = json.loads(stat["stats"])
                     lines.append(f"{stat['side'].upper()} {stat['lane']}: {values.get('champion', '')} {values.get('kills', '—')}/{values.get('deaths', '—')}/{values.get('assists', '—')} · CS {values.get('cs', '—')} · {values.get('gold', '—')}g")
-            embed = discord.Embed(title=_("Training encounter #{id}").format(id=encounter["id"]), description="\n".join(lines)[:4000] or "—", colour=COLOR_TEAM)
+            embed = discord.Embed(title=_('Scrim encounter #{id}').format(id=encounter["id"]), description="\n".join(lines)[:4000] or "—", colour=COLOR_TEAM)
             embed.set_footer(text=_("Page {page}").format(page=page))
             await self._reply(ctx, embed=embed)
         except (TrainingError, sqlite3.Error) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _("Could not load training."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, TrainingError) else _('Could not load scrim.'))
 
     @scrims.command(name="profile")
     async def scrims_profile(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
@@ -3158,7 +3255,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
 
     @scrims_training.command(name="correct")
     async def training_correct(self, ctx: commands.Context, game_id: int, winner: str, *, reason: str) -> None:
-        """Staff: correct the result of a training game."""
+        """Staff: correct the result of a Scrim game."""
         await ctx.defer(ephemeral=True)
         try:
             encounter, _ = await self._training_current(ctx)
@@ -3170,7 +3267,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
             await self._identity_call(self.matches.staff_result, ctx.guild.id, game_id, ctx.author.id, winner.casefold(), reason)
             await self._reply(ctx, _("Result recorded for game #{id}.").format(id=game_id))
         except (TrainingError, MatchError, sqlite3.Error) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, (TrainingError, MatchError)) else _("Could not update training."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, (TrainingError, MatchError)) else _('Could not update scrim.'))
 
     @scrims_training.command(name="result")
     async def training_result(self, ctx: commands.Context, winner: str) -> None:
@@ -3188,11 +3285,11 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                 log.exception("Could not publish result controls")
             await self._reply(ctx, _("Result proposed; awaiting the opposing side."))
         except (TrainingError, MatchError, sqlite3.Error) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, (TrainingError, MatchError)) else _("Could not update training."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, (TrainingError, MatchError)) else _('Could not update scrim.'))
 
     @scrims_training.command(name="void")
     async def training_void(self, ctx: commands.Context, *, reason: str) -> None:
-        """Cancel the current training game without a winner."""
+        """Cancel the current Scrim game without a winner."""
         await ctx.defer(ephemeral=True)
         try:
             _, game = await self._training_current(ctx)
@@ -3207,7 +3304,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                 await self._identity_call(self.training.void_game, ctx.guild.id, game["id"], ctx.author.id, reason, staff)
             await self._reply(ctx, _("Game cancelled without a winner."))
         except (TrainingError, MatchError, sqlite3.Error) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, (TrainingError, MatchError)) else _("Could not update training."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, (TrainingError, MatchError)) else _('Could not update scrim.'))
 
     @scrims_training.command(name="pending")
     async def training_pending(self, ctx: commands.Context) -> None:
@@ -3224,7 +3321,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
             await self._identity_call(self.training.bind_control, ctx.guild.id, encounter["id"], panel.id, game["id"], None, pending["report_id"])
             await self._reply(ctx, _("Result controls restored."))
         except (TrainingError, MatchError, sqlite3.Error, discord.HTTPException) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, (TrainingError, MatchError)) else _("Could not update training."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, (TrainingError, MatchError)) else _('Could not update scrim.'))
 
     @scrims_training.command(name="photo")
     async def training_photo(self, ctx: commands.Context, game_id: int, url: Optional[str] = None,
@@ -3234,7 +3331,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
         try:
             encounter, _ = await self._training_current(ctx)
             if ctx.channel.type != discord.ChannelType.private_thread:
-                raise TrainingError("A private training thread is required")
+                raise TrainingError("A private Scrim thread is required")
             games = await self._identity_call(self.training.history, ctx.guild.id, encounter["id"])
             if game_id not in [game["id"] for game in games]:
                 raise TrainingError("Game not found")
@@ -3272,7 +3369,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
     @scrims_training.command(name="stats")
     async def training_stats(self, ctx: commands.Context, game_id: int, side: str, lane: str,
                              kills: int, deaths: int, assists: int, cs: int, gold: int, champion: str = "") -> None:
-        """Record visible player statistics for a training game."""
+        """Record visible player statistics for a Scrim game."""
         await ctx.defer(ephemeral=True)
         try:
             encounter, _ = await self._training_current(ctx)
@@ -3285,7 +3382,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
             await self._identity_call(self.matches.set_stats, ctx.guild.id, game_id, ctx.author.id, side.casefold(), lane.casefold(), stats, await self.bot.is_mod(ctx.author))
             await self._reply(ctx, _("Statistics saved."))
         except (TrainingError, MatchError, sqlite3.Error) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, (TrainingError, MatchError)) else _("Could not update training."))
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, (TrainingError, MatchError)) else _('Could not update scrim.'))
 
     @scrims.command(name="create")
     @app_commands.rename(side="lado", looks_for="busca", when="cuando", contact="contacto")
@@ -3294,8 +3391,9 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
         looks_for=[app_commands.Choice(name="Equipo", value="team"), app_commands.Choice(name="Mix", value="mix"), app_commands.Choice(name="Abierto", value="open")],
     )
     async def scrims_create(self, ctx: commands.Context, side: str = "mix", looks_for: str = "team",
-                            when: str = "+60", contact: Optional[str] = None) -> None:
-        """Publish a training search."""
+                            when: str = "+60", contact: Optional[str] = None, tier_min: Optional[str] = None,
+                            tier_max: Optional[str] = None, fearless: bool = False) -> None:
+        """Publish a Scrim search; Fearless is a preference, not an enforced draft rule."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -3319,14 +3417,16 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
             team_id = int(found[0])
             team_name = found[1].get("name")
         details = {"side": side, "looks_for": looks_for, "team_id": team_id,
-                   "team_name": team_name, "contact": _clean(contact or "")[:100]}
+                   "team_name": team_name, "contact": _clean(contact or "")[:100],
+                   "tier_min": _clean(tier_min or "")[:30], "tier_max": _clean(tier_max or "")[:30], "fearless": fearless}
         post_id, message = None, None
         try:
             post_id = await self._identity_call(self.training.create_post, guild.id, ctx.author.id, ctx.channel.id, start, details)
-            embed = discord.Embed(title=_("Training search #{id}").format(id=post_id),
+            embed = discord.Embed(title=_("Scrim search S-{id}").format(id=post_id),
                                   description=_("{side} is looking for {rival} · {time}").format(side=_side_kind_label(side), rival=_side_kind_label(looks_for), time=_fmt_when(start)), colour=COLOR_TEAM)
             if details["contact"]:
                 embed.add_field(name=_("Contact"), value=details["contact"], inline=False)
+            self._scrim_preferences(embed, details)
             message = await ctx.send(embed=embed, view=TrainingPostView(self))
             await self._identity_call(self.training.set_post_message, guild.id, post_id, message.id)
         except (TrainingError, discord.HTTPException, sqlite3.Error):
@@ -3341,9 +3441,9 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                     await message.delete()
                 except discord.HTTPException:
                     log.warning("Could not remove incomplete training publication")
-            await self._reply(ctx, _("Could not publish training search. Contact staff."))
+            await self._reply(ctx, _('Could not publish scrim search. Contact staff.'))
             return
-        await self._reply(ctx, _("Training search published."))
+        await self._reply(ctx, _('Scrim search published.'))
 
     @scrims.command(name="list")
     async def scrims_list(self, ctx: commands.Context) -> None:
@@ -3363,7 +3463,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
         lines: List[str] = []
         for scrim in open_scrims[:20]:
             lines.append(
-                _("#{id} · {side} → {looks} · {start}").format(
+                _("Legacy Scrim L-{id} · {side} → {looks} · {start}").format(
                     id=scrim.get("id", "?"),
                     side=scrim.get("side", {}).get("label", "?"),
                     looks=_side_kind_label(scrim.get("looks_for", "team")),
@@ -3371,7 +3471,9 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
                 )
             )
         for post in training_posts[: max(0, 20 - len(lines))]:
-            lines.append(_("Training #{id} · {start}").format(id=post["id"], start=_fmt_relative(post["start_at"])))
+            link = f"https://discord.com/channels/{guild.id}/{post['channel_id']}/{post['message_id']}" if post.get("message_id") else None
+            label = _('New Scrim S-{id} · {start}').format(id=post["id"], start=_fmt_relative(post["start_at"]))
+            lines.append(f"[{label}]({link})" if link else label)
         embed = discord.Embed(
             title=_("🎯 Open scrims ({count})").format(count=len(open_scrims) + len(training_posts)),
             description="\n".join(lines),
@@ -3381,11 +3483,14 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
 
     @scrims.command(name="info")
     @app_commands.rename(scrim_id="id")
-    @app_commands.describe(scrim_id="ID of the scrim.")
-    async def scrims_info(self, ctx: commands.Context, scrim_id: int) -> None:
-        """Show one scrim."""
+    @app_commands.describe(scrim_id="Legacy Scrim ID, for example L-1.")
+    async def scrims_info(self, ctx: commands.Context, scrim_id: str) -> None:
+        """Show a legacy Scrim using its L-ID."""
         guild = await self._require_guild(ctx)
         if guild is None:
+            return
+        scrim_id = await self._legacy_publication_id(ctx, scrim_id)
+        if scrim_id is None:
             return
         scrim = await self._get_scrim(guild, scrim_id)
         if scrim is None:
@@ -3396,7 +3501,7 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
     @scrims.command(name="join")
     @app_commands.rename(scrim_id="id", side="lado", role="rol")
     @app_commands.describe(
-        scrim_id="ID of the scrim.",
+        scrim_id="Legacy Scrim ID, for example L-1.",
         side="Lado al que te apuntas: Mi lado o Rival.",
         role="Tu rol (Top, Jungla, Mid, ADC o Support).",
     )
@@ -3414,11 +3519,14 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
         ],
     )
     async def scrims_join(
-        self, ctx: commands.Context, scrim_id: int, side: Optional[str] = None, role: Optional[str] = None
+        self, ctx: commands.Context, scrim_id: str, side: Optional[str] = None, role: Optional[str] = None
     ) -> None:
         """Join a side of a mix or open scrim with your role."""
         guild = await self._require_guild(ctx)
         if guild is None:
+            return
+        scrim_id = await self._legacy_publication_id(ctx, scrim_id)
+        if scrim_id is None:
             return
         if side is not None and role is not None:
             await ctx.defer(ephemeral=True)
@@ -3443,11 +3551,14 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
 
     @scrims.command(name="leave")
     @app_commands.rename(scrim_id="id")
-    @app_commands.describe(scrim_id="ID of the scrim.")
-    async def scrims_leave(self, ctx: commands.Context, scrim_id: int) -> None:
+    @app_commands.describe(scrim_id="Legacy Scrim ID, for example L-1.")
+    async def scrims_leave(self, ctx: commands.Context, scrim_id: str) -> None:
         """Leave the opponent side of a scrim."""
         guild = await self._require_guild(ctx)
         if guild is None:
+            return
+        scrim_id = await self._legacy_publication_id(ctx, scrim_id)
+        if scrim_id is None:
             return
         await ctx.defer(ephemeral=True)
         ok, message = await self.apply_leave(guild, scrim_id, ctx.author)
@@ -3455,11 +3566,14 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
 
     @scrims.command(name="close")
     @app_commands.rename(scrim_id="id", score="marcador")
-    @app_commands.describe(scrim_id="ID of the scrim.", score="Score, for example 2-1.")
-    async def scrims_close(self, ctx: commands.Context, scrim_id: int, score: str) -> None:
+    @app_commands.describe(scrim_id="Legacy Scrim ID, for example L-1.", score="Legacy score, for example 2-1.")
+    async def scrims_close(self, ctx: commands.Context, scrim_id: str, score: str) -> None:
         """Close a scrim with its score."""
         guild = await self._require_guild(ctx)
         if guild is None:
+            return
+        scrim_id = await self._legacy_publication_id(ctx, scrim_id)
+        if scrim_id is None:
             return
         await ctx.defer(ephemeral=True)
         ok, message = await self.apply_close(guild, scrim_id, score, ctx.author)
@@ -3467,11 +3581,14 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
 
     @scrims.command(name="cancel")
     @app_commands.rename(scrim_id="id")
-    @app_commands.describe(scrim_id="ID of the scrim.")
-    async def scrims_cancel(self, ctx: commands.Context, scrim_id: int) -> None:
+    @app_commands.describe(scrim_id="Legacy Scrim ID, for example L-1.")
+    async def scrims_cancel(self, ctx: commands.Context, scrim_id: str) -> None:
         """Cancel a scrim you posted."""
         guild = await self._require_guild(ctx)
         if guild is None:
+            return
+        scrim_id = await self._legacy_publication_id(ctx, scrim_id)
+        if scrim_id is None:
             return
         await ctx.defer(ephemeral=True)
         ok, message = await self.apply_cancel(guild, scrim_id, ctx.author)
@@ -3480,16 +3597,19 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
     @scrims.command(name="photo")
     @app_commands.rename(scrim_id="id", game="partida", url="enlace")
     @app_commands.describe(
-        scrim_id="ID of the scrim.",
+        scrim_id="Legacy Scrim ID, for example L-1.",
         game="Game number.",
         url="Image link. In prefix you can attach the image instead.",
     )
     async def scrims_photo(
-        self, ctx: commands.Context, scrim_id: int, game: int, url: Optional[str] = None
+        self, ctx: commands.Context, scrim_id: str, game: int, url: Optional[str] = None
     ) -> None:
         """Attach an optional screenshot to a game."""
         guild = await self._require_guild(ctx)
         if guild is None:
+            return
+        scrim_id = await self._legacy_publication_id(ctx, scrim_id)
+        if scrim_id is None:
             return
         await ctx.defer(ephemeral=True)
         scrim = await self._get_scrim(guild, scrim_id)

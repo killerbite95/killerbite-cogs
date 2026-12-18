@@ -37,6 +37,21 @@ class ConfigValue:
 
 
 class LegacyTests(unittest.IsolatedAsyncioTestCase):
+    async def test_credentials_command_checks_owner_and_removes_only_selected_token(self):
+        globals_ = {"_": lambda text: text, "CREDENTIAL_SERVICES": {"nan": "nan", "arencup": "arencup_draft"}, "CredentialModal": lambda *args: args}
+        command = load_method("scrims_credentials", globals_)
+        bot = SimpleNamespace(is_owner=AsyncMock(return_value=False), remove_shared_api_tokens=AsyncMock())
+        cog = SimpleNamespace(bot=bot, _reply=AsyncMock())
+        interaction = SimpleNamespace(response=SimpleNamespace(send_modal=AsyncMock()))
+        ctx = SimpleNamespace(author=SimpleNamespace(id=1), interaction=interaction)
+        await command(cog, ctx, "nan", "remove")
+        bot.remove_shared_api_tokens.assert_not_awaited()
+        bot.is_owner.return_value = True
+        await command(cog, ctx, "arencup", "remove")
+        bot.remove_shared_api_tokens.assert_awaited_once_with("arencup_draft", "api_key")
+        await command(cog, ctx, "nan", "set")
+        interaction.response.send_modal.assert_awaited_once()
+
     def test_float_defaults_in_command_signatures_are_floats(self):
         source = (Path(__file__).resolve().parents[1] / "scrims_lol" / "scrims_lol.py").read_text(encoding="utf-8")
         cog = next(node for node in ast.parse(source).body if isinstance(node, ast.ClassDef) and node.name == "ScrimsLoL")
@@ -193,7 +208,7 @@ class LegacyTests(unittest.IsolatedAsyncioTestCase):
         guild = SimpleNamespace(get_thread=lambda thread_id: public, get_channel=lambda channel_id: public)
         ctx = SimpleNamespace(author=SimpleNamespace(id=1), message=None, defer=AsyncMock())
         cog = SimpleNamespace(_require_guild=AsyncMock(return_value=guild), _get_scrim=AsyncMock(return_value={"thread_id": 1}),
-                              can_manage=AsyncMock(return_value=True), _reply=AsyncMock())
+                              can_manage=AsyncMock(return_value=True), _reply=AsyncMock(), _legacy_publication_id=AsyncMock(return_value=1))
         await method(cog, ctx, 1, 1, "https://example.com/image.png")
         public.send.assert_not_awaited()
         self.assertIn("No private scrim thread", cog._reply.await_args.args[1])

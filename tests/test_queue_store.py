@@ -67,6 +67,13 @@ class QueueTests(unittest.TestCase):
         restarted.expire(now=171)
         self.assertEqual(restarted.get_queue(1, self.q)["entries"][0]["user_id"], 100)
 
+    def test_dashboard_pending_reservations_are_guild_scoped(self):
+        self.fill()
+        reservation = self.store.reserve(1, self.q, now=50)
+        self.assertEqual([row["id"] for row in self.store.pending_for_guild(1)], [reservation])
+        self.assertEqual(self.store.pending_for_guild(2), [])
+        self.assertNotIn("guild_id", self.store.pending_for_guild(1)[0])
+
     def test_duo_never_split_and_other_queues_are_isolated(self):
         self.fill()
         invite = self.store.invite(1, self.q, 100, 101)

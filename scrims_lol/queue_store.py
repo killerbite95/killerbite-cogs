@@ -461,6 +461,10 @@ class QueueStore:
         with self.transaction() as db:
             return [dict(row) for row in db.execute("SELECT * FROM inhouse_reservations WHERE status='ready' ORDER BY id")]
 
+    def pending_for_guild(self, guild_id):
+        with self.transaction() as db:
+            return [dict(row) for row in db.execute("SELECT id,queue_id,status,expires_at FROM inhouse_reservations WHERE guild_id=? AND status='ready' ORDER BY id", (guild_id,))]
+
     def set_lobby(self, guild_id, reservation_id, thread_id):
         with self.transaction() as db:
             changed = db.execute("UPDATE inhouse_reservations SET lobby_thread_id=? WHERE guild_id=? AND id=? AND status='started' AND lobby_thread_id IS NULL", (thread_id, guild_id, reservation_id))

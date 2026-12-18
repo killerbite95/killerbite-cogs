@@ -305,7 +305,7 @@ class RatingStore:
 
     def leaderboard(self, guild_id, scope_id=0, limit=20, offset=0):
         with self.transaction() as db:
-            return [dict(row) for row in db.execute("SELECT p.user_id,s.rating,s.games,s.wins,s.losses,s.streak FROM rating_profiles s JOIN rating_players p ON p.guild_id=s.guild_id AND p.token=s.token WHERE s.guild_id=? AND s.scope_id=? ORDER BY s.rating DESC,p.user_id LIMIT ? OFFSET ?", (guild_id, scope_id, max(1, min(limit, 25)), max(0, offset)))]
+            return [dict(row) for row in db.execute("SELECT p.user_id,s.rating,s.games,s.wins,s.losses,s.streak, (SELECT l.lane FROM rating_checkpoints c JOIN match_lineups l ON l.game_id=c.game_id AND l.user_id=p.user_id WHERE c.guild_id=s.guild_id AND c.scope_id=s.scope_id AND c.token=s.token ORDER BY c.played_at DESC,c.game_id DESC LIMIT 1) AS last_lane FROM rating_profiles s JOIN rating_players p ON p.guild_id=s.guild_id AND p.token=s.token WHERE s.guild_id=? AND s.scope_id=? ORDER BY s.rating DESC,p.user_id LIMIT ? OFFSET ?", (guild_id, scope_id, max(1, min(limit, 25)), max(0, offset)))]
 
     def set_board(self, guild_id, channel_id, message_id, scope_id=0):
         with self.transaction() as db:

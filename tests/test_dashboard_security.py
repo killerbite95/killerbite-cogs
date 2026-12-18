@@ -1,4 +1,5 @@
 import importlib.util
+import ast
 import sys
 import types
 import unittest
@@ -38,6 +39,214 @@ class DashboardSecurityTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(dashboard, "_draft_text", side_effect=lambda text: text):
             denied = await self.page.rpc_nan_policy(1, user_id=99, user=SimpleNamespace(id=10), method="POST")
         self.assertEqual(denied["error_code"], 403)
+
+    async def test_registration_supports_both_loading_orders_and_default_page(self):
+        calls, pages = [], {}
+        def add_third_party(cog):
+            calls.append(cog)
+            for name in dir(cog):
+                method = getattr(cog, name)
+                parameters = getattr(method, "__dashboard_decorator_params__", None)
+                if parameters:
+                    args, options = parameters
+                    self.assertFalse(args)
+                    pages[options.get("name")] = options
+        handler = SimpleNamespace(add_third_party=add_third_party)
+        dashboard_cog = SimpleNamespace(rpc=SimpleNamespace(third_parties_handler=handler))
+        self.page.bot.get_cog = lambda name: dashboard_cog if name == "Dashboard" else None
+        self.assertTrue(self.page._dashboard_register())
+        await self.page.on_dashboard_cog_add(dashboard_cog)
+        self.assertTrue(self.page._dashboard_register())
+        self.assertEqual(calls, [self.page])
+        args, options = self.page.rpc_home.__dashboard_decorator_params__
+        self.assertIsNone(options["name"])
+        self.assertEqual(options["context_ids"], ["guild_id", "user_id"])
+        self.assertIn("GET", options["methods"])
+        self.assertTrue({None, "overview", "scrims", "queues", "matches", "leaderboard", "profile", "identities", "moderation", "recovery", "arencup", "nan"}.issubset(pages))
+        self.assertTrue(all("guild_id" in page["context_ids"] and "user_id" in page["context_ids"] for page in pages.values()))
+
+    async def test_dashboard_loaded_after_cog_registers_once(self):
+        self.page.bot.get_cog = lambda name: None
+        self.assertFalse(self.page._dashboard_register())
+        handler = SimpleNamespace(add_third_party=unittest.mock.Mock())
+        dashboard_cog = SimpleNamespace(rpc=SimpleNamespace(third_parties_handler=handler))
+        await self.page.on_dashboard_cog_add(dashboard_cog)
+        await self.page.on_dashboard_cog_add(dashboard_cog)
+        handler.add_third_party.assert_called_once_with(self.page)
+
+    async def test_cog_and_dashboard_reload_each_register_new_instance_once(self):
+        first_handler = SimpleNamespace(add_third_party=unittest.mock.Mock())
+        first = SimpleNamespace(rpc=SimpleNamespace(third_parties_handler=first_handler))
+        self.page.bot.get_cog = lambda name: first
+        self.page._dashboard_register()
+        reloaded = dashboard.DashboardIntegration()
+        reloaded.bot = self.page.bot
+        reloaded._dashboard_register()
+        await reloaded.on_dashboard_cog_add(first)
+        self.assertEqual(first_handler.add_third_party.call_args_list, [unittest.mock.call(self.page), unittest.mock.call(reloaded)])
+        second_handler = SimpleNamespace(add_third_party=unittest.mock.Mock())
+        second = SimpleNamespace(rpc=SimpleNamespace(third_parties_handler=second_handler))
+        await reloaded.on_dashboard_cog_add(second)
+        await reloaded.on_dashboard_cog_add(second)
+        await reloaded.on_dashboard_cog_add(first)
+        second_handler.add_third_party.assert_called_once_with(reloaded)
+        self.assertEqual(first_handler.add_third_party.call_count, 2)
+
+    async def test_failed_registration_logs_safe_cause_and_allows_retry(self):
+        secret = "secret-in-handler-error"
+        handler = SimpleNamespace(add_third_party=unittest.mock.Mock(side_effect=[RuntimeError(secret), None]))
+        instance = SimpleNamespace(rpc=SimpleNamespace(third_parties_handler=handler))
+        self.page.bot.get_cog = lambda name: instance
+        with self.assertLogs(dashboard.log, level="ERROR") as captured:
+            self.assertFalse(self.page._dashboard_register())
+        record = captured.records[0]
+        self.assertIn("RuntimeError", record.getMessage())
+        self.assertIn("stage=add_third_party", record.getMessage())
+        self.assertNotIn(secret, record.getMessage())
+        self.assertIsNone(record.exc_info)
+        self.assertTrue(self.page._dashboard_register())
+        await self.page.on_dashboard_cog_add(instance)
+        self.assertEqual(handler.add_third_party.call_count, 2)
+
+    async def test_setup_registers_after_cog_is_added(self):
+        path = Path(__file__).resolve().parents[1] / "scrims_lol" / "__init__.py"
+        node = next(n for n in ast.parse(path.read_text(encoding="utf-8")).body if isinstance(n, ast.AsyncFunctionDef) and n.name == "setup")
+        node.args.args[0].annotation = None
+        node.returns = None
+        fake_cog = SimpleNamespace(_dashboard_register=lambda: events.append("register"))
+        events = []
+        async def add_cog(cog):
+            self.assertIs(cog, fake_cog)
+            events.append("add")
+        scope = {"ScrimsLoL": lambda bot: fake_cog}
+        exec(compile(ast.fix_missing_locations(ast.Module(body=[node], type_ignores=[])), str(path), "exec"), scope)
+        await scope["setup"](SimpleNamespace(add_cog=add_cog))
+        self.assertEqual(events, ["add", "register"])
+
+    async def test_default_page_rejects_non_moderator_and_unknown_guild(self):
+        self.page.bot.is_mod.return_value = False
+        denied = await self.page.rpc_home(1, user=SimpleNamespace(id=10))
+        self.assertEqual(denied["error_code"], 403)
+        missing = await self.page.rpc_home(2, user=SimpleNamespace(id=10))
+        self.assertIn("Servidor no encontrado", missing["web_content"]["message"])
+
+    async def test_scrims_dashboard_separates_colliding_publications(self):
+        class FakeForm:
+            pass
+        def field(*args, **kwargs):
+            return object()
+        forms = SimpleNamespace(IntegerField=field, SelectField=field, SubmitField=field,
+                                validators=SimpleNamespace(InputRequired=field, NumberRange=field))
+        self.page.training = SimpleNamespace(list_posts=object())
+        self.page._identity_call = AsyncMock(return_value=[{"id": 1, "status": "open", "start_at": 10}])
+        legacy = AsyncMock(return_value={"1": {"id": 1, "status": "closed", "start": 10, "score": "1-0"}})
+        self.page.config = SimpleNamespace(guild=lambda guild: SimpleNamespace(scrims=legacy))
+        with patch.dict(sys.modules, {"wtforms": forms}):
+            result = await self.page.rpc_scrims(1, user=SimpleNamespace(id=10), method="GET", Form=FakeForm)
+        content = result["web_content"]
+        self.assertIn("S-{{ p.id|e }}", content["source"])
+        self.assertIn("L-{{ p.id|e }}", content["source"])
+        self.assertEqual(content["posts"][0]["id"], content["legacy"][0]["id"])
+        self.page._identity_call.assert_awaited_once_with(self.page.training.list_posts, 1)
+
+    async def test_scrims_invalid_page_is_rejected_before_any_mutation(self):
+        self.page.training = SimpleNamespace(close_encounter=object())
+        self.page._identity_call = AsyncMock()
+        result = await self.page.rpc_scrims(1, user=SimpleNamespace(id=10), method="POST", page="-1")
+        self.assertIn("inválido", result["web_content"]["message"])
+        self.page._identity_call.assert_not_awaited()
+
+    async def test_home_uses_guild_scoped_counts_and_does_not_read_credentials(self):
+        self.page.queues = SimpleNamespace(list_queues=object())
+        self.page.matches = SimpleNamespace(recent_matches=object(), active_count=object())
+        self.page.training = SimpleNamespace(list_posts=object())
+        answers = {self.page.queues.list_queues: [{"enabled": 1}, {"enabled": 0}],
+                   self.page.matches.recent_matches: [{"status": "finished"}],
+                   self.page.matches.active_count: 7, self.page.training.list_posts: []}
+        async def call(function, guild_id, *args):
+            self.assertEqual(guild_id, 1)
+            return answers[function]
+        self.page._identity_call = call
+        self.page.bot.get_shared_api_tokens = AsyncMock(side_effect=AssertionError("credentials requested"))
+        result = await self.page.rpc_home(1, user=SimpleNamespace(id=10), request_url="/dashboard/1/third-party/ScrimsLoL")
+        content = result["web_content"]
+        self.assertEqual((content["open_queues"], content["active_matches"]), (1, 7))
+        self.assertNotIn("api_key", repr(result))
+        self.page.bot.get_shared_api_tokens.assert_not_awaited()
+
+    async def test_integration_pages_do_not_return_credentials_or_responses(self):
+        class Field:
+            def __init__(self, *args, **kwargs):
+                self.data = None
+        def validator(*args, **kwargs):
+            return object()
+        forms = SimpleNamespace(SelectField=Field, BooleanField=Field, IntegerField=Field,
+                                StringField=Field, SubmitField=Field,
+                                validators=SimpleNamespace(Optional=validator, NumberRange=validator, Length=validator))
+        i18n = types.ModuleType("redbot.core.i18n")
+        i18n.set_contextual_locales_from_guild = AsyncMock()
+        self.page.bot.is_admin.return_value = True
+        self.page.bot.get_shared_api_tokens = AsyncMock(side_effect=AssertionError("credentials requested"))
+        self.page.nan_store = SimpleNamespace(guild_settings=object(), recent_jobs=object())
+        self.page.arencup_store = SimpleNamespace(authorization=object(), settings=object())
+        answers = {self.page.nan_store.guild_settings: None, self.page.nan_store.recent_jobs: [],
+                   self.page.arencup_store.authorization: None, self.page.arencup_store.settings: None}
+        async def call(function, guild_id, *args):
+            self.assertEqual(guild_id, 1)
+            return answers[function]
+        self.page._identity_call = call
+        with patch.dict(sys.modules, {"wtforms": forms, "redbot.core.i18n": i18n}), patch.object(dashboard, "_draft_text", side_effect=lambda text: text):
+            recognition = await self.page.rpc_nan(1, user=SimpleNamespace(id=10), method="GET", Form=object)
+            draft = await self.page.rpc_arencup(1, user=SimpleNamespace(id=10), method="GET", Form=object)
+        for result in (recognition, draft):
+            self.assertNotIn("api_key", repr(result))
+            self.assertNotIn("Bearer", repr(result))
+            self.assertNotIn("fallback_suggestion", repr(result))
+        self.page.bot.get_shared_api_tokens.assert_not_awaited()
+
+    def test_owner_policy_is_hidden_from_nonowners_by_dashboard_metadata(self):
+        self.assertTrue(self.page.rpc_nan_policy.__dashboard_decorator_params__[1]["is_owner"])
+
+    async def test_scrim_thread_recovery_uses_encounter_and_publication_from_same_guild(self):
+        values = {"action": "scrim_thread", "resource_id": 9, "scope": 0}
+        class Field:
+            def __init__(self, *args, **kwargs):
+                pass
+            def __set_name__(self, owner, name):
+                self.name = name
+            def __get__(self, instance, owner):
+                return SimpleNamespace(data=values.get(self.name))
+        class Form:
+            def validate_on_submit(self):
+                return True
+            async def validate_dpy_converters(self):
+                return True
+        def validator(*args, **kwargs):
+            return object()
+        forms = SimpleNamespace(SelectField=Field, IntegerField=Field, SubmitField=Field,
+                                validators=SimpleNamespace(Optional=validator, InputRequired=validator, NumberRange=validator))
+        class TextChannel:
+            pass
+        discord = SimpleNamespace(TextChannel=TextChannel, HTTPException=type("HTTPException", (Exception,), {}))
+        channel = TextChannel()
+        self.guild.get_channel = lambda channel_id: channel if channel_id == 17 else None
+        self.page.training = SimpleNamespace(get_encounter=object(), get_post=object())
+        self.page.moderation = SimpleNamespace(record_action=object())
+        calls = []
+        async def call(function, guild_id, *args):
+            calls.append((function, guild_id, args))
+            self.assertEqual(guild_id, 1)
+            if function is self.page.training.get_encounter:
+                return {"post_id": 4}
+            if function is self.page.training.get_post:
+                return {"channel_id": 17}
+        self.page._identity_call = call
+        self.page._training_open_thread = AsyncMock()
+        with patch.dict(sys.modules, {"wtforms": forms, "discord": discord}):
+            result = await self.page.rpc_recovery(1, user=SimpleNamespace(id=10), method="POST", Form=Form, request_url="/return")
+        self.assertEqual(result["redirect_url"], "/return")
+        self.page._training_open_thread.assert_awaited_once_with(self.guild, 9, channel)
+        self.assertIs(calls[-1][0], self.page.moderation.record_action)
 
     def test_dashboard_translation_escapes_text_and_preserves_template_controls(self):
         field = SimpleNamespace(label=SimpleNamespace(text="Nombre"), choices=[("create", "Crear")])

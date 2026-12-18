@@ -20,7 +20,7 @@ class InhouseUITests(unittest.IsolatedAsyncioTestCase):
                                followup=SimpleNamespace(send=AsyncMock()))
 
     async def test_preference_panel_rejects_another_user(self):
-        view = ui.PreferenceView(SimpleNamespace(), 1, 42)
+        view = ui.PreferenceView(SimpleNamespace(position_icon=lambda lane: "🔄"), 1, 42)
         intruder = self.interaction(43)
         self.assertFalse(await view.interaction_check(intruder))
         intruder.response.send_message.assert_awaited_once()
@@ -29,3 +29,9 @@ class InhouseUITests(unittest.IsolatedAsyncioTestCase):
     async def test_persistent_views_can_be_constructed(self):
         for cls in (ui.QueueView, ui.DuoInviteView, ui.ReadyView, ui.InhouseLobbyView, ui.RankingView):
             self.assertIsNotNone(cls(SimpleNamespace()))
+
+    async def test_position_options_keep_text_and_use_configured_icons(self):
+        cog = SimpleNamespace(position_icon=lambda lane: f"icon-{lane}")
+        select = ui.PositionSelect(cog)
+        self.assertEqual([(option.label, option.emoji) for option in select.options[:2]], [("TOP", "icon-top"), ("JUNGLE", "icon-jungle")])
+        self.assertEqual((select.options[-1].label, select.options[-1].emoji), ("Fill", "icon-fill"))

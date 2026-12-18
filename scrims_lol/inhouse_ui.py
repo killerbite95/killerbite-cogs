@@ -68,10 +68,10 @@ class SetupView(discord.ui.View):
 
 
 class PositionSelect(discord.ui.Select):
-    def __init__(self, secondary=False):
+    def __init__(self, cog, secondary=False):
         self.secondary = secondary
-        options = [discord.SelectOption(label=lane.upper(), value=lane) for lane in LANES]
-        options.append(discord.SelectOption(label=_("No secondary") if secondary else _("Fill"), value="none" if secondary else "fill"))
+        options = [discord.SelectOption(label=lane.upper(), value=lane, emoji=cog.position_icon(lane)) for lane in LANES]
+        options.append(discord.SelectOption(label=_("No secondary") if secondary else _("Fill"), value="none" if secondary else "fill", emoji=None if secondary else cog.position_icon("fill")))
         super().__init__(placeholder=_("Secondary position") if secondary else _("Primary position"), options=options, row=1 if secondary else 0)
 
     async def callback(self, interaction):
@@ -88,8 +88,8 @@ class PreferenceView(discord.ui.View):
         self.cog, self.queue_id, self.user_id = cog, queue_id, user_id
         self.primary = self.secondary = None
         self.allow_fill = False
-        self.add_item(PositionSelect())
-        self.add_item(PositionSelect(secondary=True))
+        self.add_item(PositionSelect(cog))
+        self.add_item(PositionSelect(cog, secondary=True))
         self.fill.label = _("Allow Fill: off")
         self.submit.label = _("Join queue")
 

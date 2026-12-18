@@ -5,6 +5,107 @@ Dashboard ya se hayan probado. Ejecuta las pruebas únicamente en una instancia
 y un servidor de Discord creados para ello. No conectes el bot de pruebas al
 servidor de producción ni ejecutes dos procesos sobre los mismos datos.
 
+## Experiencia actual y revisión pendiente de Scrims
+
+Los títulos principales y botones usan «Scrim»; el grupo de comandos `training`
+y los identificadores internos se conservan por compatibilidad. Queda comprobar
+las traducciones y los mensajes en Discord real.
+
+Las publicaciones nuevas se identifican como `S-1`, `S-2`, etc.; las heredadas,
+como `L-1`, `L-2`, etc. La lista muestra ambos tipos. Para las nuevas, usa los
+botones de la publicación, `/scrims training info S-1` o
+`/scrims training cancel S-1`; las partidas se gestionan desde su hilo. Los
+comandos anteriores `/scrims info`, `join`, `leave`, `close`, `cancel` y
+`photo` siguen disponibles para las heredadas y requieren el prefijo `L-`.
+Un número sin prefijo se rechaza para evitar confusiones entre ambos modelos.
+
+El flujo también cambió: actualmente se publica la búsqueda, otro representante
+la acepta, ambos confirman alineaciones y el resultado requiere confirmación del
+equipo contrario. Una nueva partida se propone desde el mismo hilo. Antes de dar
+por buena esta experiencia, compararla con el flujo anterior y anotar qué pasos
+sobran o resultan incómodos. Simplificarla no obliga a cambiar el modelo ya
+aprobado: cada Scrim sigue teniendo partidas independientes, continuidad
+voluntaria y sin BO2, BO3 ni BO5 en publicaciones nuevas.
+
+La muestra histórica compartida contiene un equipo y siete publicaciones
+antiguas, todas canceladas o caducadas, con campos como formato, Fearless y rango
+mínimo/máximo. Esos datos históricos deben conservarse tal como están, sin
+convertirlos en partidas ni inventar resultados. La creación nueva actualmente
+recibe lado, rival, hora, contacto y, opcionalmente, rango y Fearless como
+preferencia informativa; no aplica automáticamente reglas Fearless al draft ni
+ofrece series BO. No copies la
+muestra real a la instancia de prueba: utiliza registros sintéticos equivalentes.
+
+## Presentación actual y revisión visual pendiente
+
+Las referencias de `C:\Users\Killerbite\Desktop\Inhouses` incluyen los cinco
+iconos `lol_top.png`, `lol_jungle.png`, `lol_mid.png`, `lol_adc.png` y
+`lol_support.png`, además de `fill.png`. Las capturas compartidas muestran los
+roles junto a los jugadores, equipos azul y rojo, variaciones de MMR y una
+clasificación con medallas. Se buscan los emojis de aplicación
+por nombre y se utilizan en los controles de posición y varios embeds; la
+representación real y la cobertura completa quedan pendientes de comprobar.
+
+Iconos implementados y alternativas:
+
+| Posición | Icono deseado | Alternativa Unicode si no está disponible |
+|---|---|---|
+| Top | Icono de Top de LoL | 🗡️ Top |
+| Jungla | Icono de Jungla de LoL | 🌲 Jungla |
+| Mid | Icono de Mid de LoL | 🔮 Mid |
+| ADC | Icono de ADC de LoL | 🏹 ADC |
+| Support | Icono de Support de LoL | 🛡️ Support |
+| Fill | Icono de Fill disponible | 🔄 Fill |
+
+Aspectos que deben revisarse en Discord y posibles mejoras:
+
+- **Publicación de Scrim:** título «Búsqueda de Scrim», hora, modalidad buscada,
+  nombre del equipo y puestos ocupados/libres. Mostrar las acciones de apuntarse,
+  salir y aceptar con etiquetas claras. Mantener el contacto visible solo donde
+  corresponda y no incluir información privada del hilo.
+- **Cola de Inhouse:** nombre de la cola, jugadores apuntados, roles principales
+  y secundarios, Fill, dúos, MMR y motivo legible si no puede formarse partida.
+  Usar iconos en las opciones de posición y controles de entrada/salida; no
+  presentar la cola como partida formada antes del ready check.
+- **Confirmación y lobby:** contador y plazo en el ready check; después, bloques
+  azul y rojo con los cinco jugadores, icono de posición y MMR. Distinguir de
+  forma visible confirmados, pendientes y rechazo sin depender solo del color.
+- **Resultado e historial:** identificar ganador y perdedor, listar jugadores
+  por posición y mostrar cambios individuales de MMR únicamente cuando existan.
+  Diferenciar Scrim, Inhouse, modo de prueba y resultado anulado. Las capturas
+  y enlaces de gestión deben respetar la privacidad del hilo.
+- **Perfil y clasificación:** posición en el ranking, MMR, victorias, derrotas,
+  porcentaje y racha cuando existan; usar 🥇 🥈 🥉 para los tres primeros y
+  paginación clara. Evitar iconos decorativos que desplacen información útil en
+  móvil o den a entender que existen estadísticas no calculadas.
+
+Los PNG son imágenes de referencia: no se convierten automáticamente en emojis
+de Discord al copiarlos al cog. Para mostrarlos junto al texto o en controles,
+se utilizan emojis de aplicación por nombre, con una alternativa Unicode legible
+si no existen, se eliminan o faltan permisos. No se fijan identificadores de otro servidor ni se crean
+emojis automáticamente en servidores ajenos. Comprobar la procedencia y el uso
+permitido de los recursos antes de redistribuirlos. Los enlaces privados y las
+credenciales nunca deben aparecer en estos embeds.
+
+En la prueba real, revisar móvil y escritorio, emoji personalizado disponible
+y ausente, permisos para emojis externos, nombres largos, traducciones, colas
+llenas y controles antiguos tras reiniciar. Validar límites de Discord y paginar
+cuando sea necesario; por ejemplo, el título de un embed admite hasta 256
+caracteres, la descripción hasta 4096 y el contenido total hasta 6000. Mantener
+los nombres de las posiciones en texto para que la información siga siendo
+comprensible si un icono no se renderiza.
+
+Para prepararlos: abre la aplicación del bot en el Discord Developer Portal,
+entra en su sección **Emojis** y sube los archivos correspondientes con estos
+nombres exactos: `Top_icon`, `Jungle_icon`, `Middle_icon`, `Bottom_icon`,
+`Support_icon` y `Specialist_icon`. El cog los consulta por nombre después de
+que el bot esté listo; no crea ni modifica emojis. La búsqueda pública
+`fetch_application_emojis` está disponible desde discord.py 2.5. Si la versión
+instalada no la ofrece, falla la consulta o falta algún icono, se usa Unicode;
+comprueba la versión y el resultado en la instancia real antes de depender de
+esos iconos. La caché se actualiza al arrancar y cada diez minutos; recargar el
+cog permite solicitar una actualización antes.
+
 ## Preparación
 
 - Una aplicación de Discord y un bot **distintos de producción**, una instancia
@@ -158,6 +259,44 @@ estén desactivados.
    credenciales de la instancia de prueba: protégela y elimínala según tu política.
 
 ## 6. ArenCup y NaN: preparación sin activación
+
+**Situación actual:** el propietario puede usar `/scrims credentials` con
+`service` igual a `nan` o `arencup` y `action` igual a `set` o `remove`. `set`
+abre un modal para introducir o sustituir el token; `remove` elimina la clave
+compartida. La respuesta nunca muestra el valor. ArenCup conserva comandos
+separados para autorizar la organización y configurar la integración. El modal
+y los permisos todavía deben probarse en una instancia real de Red y Discord.
+
+**Experiencia que debe probarse:** el propietario abre un
+comando de configuración del bot y un modal para introducir o sustituir el token
+global de cada servicio. La respuesta confirma la operación y no vuelve
+a mostrar la credencial. La autorización y configuración de ArenCup utilizan
+comandos separados: el propietario autoriza la organización y un administrador
+configura el draft para el servidor, con una
+verificación explícita de acceso antes de habilitarlo. Los administradores de
+servidor no deben poder elegir organizaciones ajenas ni consultar o modificar el
+token global. La configuración por modalidad y cola seguirá bajo permisos de
+administración; no debe exigir al jugador conocer detalles técnicos.
+
+Las claves se guardan con los tokens compartidos de Red, no en configuración de
+guild ni en el repositorio. El modal y sus respuestas deben ser privados para el
+propietario, y ningún token debe aparecer en mensajes, registros, errores,
+Dashboard o copias compartidas. La sustitución y retirada ya están implementadas;
+falta comprobar permisos y que una configuración incompleta o fallida
+mantiene la integración desactivada. No asumir que una interacción privada
+impide al proveedor o a Discord procesar los datos que recibe.
+
+Antes de introducir incluso un token ficticio, comprueba en la instancia aislada
+que ArenCup y NaN están desactivados en todos los servidores y colas y que no
+hay trabajos pendientes recuperables. Si existen, no introduzcas el token hasta
+haberlos resuelto o aislado: la recuperación periódica puede reanudarlos sin
+cambiar la configuración al guardar una credencial.
+
+Para NaN, el propietario conserva por separado el control global de modelos,
+autorización de consumo y fallback. Los límites de solicitudes no garantizan un
+techo de créditos; el modo manual debe seguir disponible y las partidas de prueba
+no deben enviar imágenes. No se autoriza activar integraciones ni consumir
+créditos durante esta prueba inicial.
 
 - Déjalos desactivados en el servidor y las colas. No configures credenciales,
   no autorices organizaciones, no actives la política de consumo y no ejecutes

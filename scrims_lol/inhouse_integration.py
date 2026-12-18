@@ -77,7 +77,10 @@ class InhouseIntegration:
         lines = []
         for index, row in enumerate(rows, start=page * 10 + 1):
             winrate = 100 * row["wins"] / row["games"] if row["games"] else 0
-            lines.append(f"**#{index}** <@{row['user_id']}> · **{row['rating']:.0f} MMR**\n{row['wins']}W / {row['losses']}L · {winrate:.0f}%")
+            rank = {1: "🥇", 2: "🥈", 3: "🥉"}.get(index, f"**#{index}**")
+            lane = row.get("last_lane")
+            role = f" · {self.position_icon(lane)} {lane.upper()} (" + _("Last role") + ")" if lane else ""
+            lines.append(f"{rank} <@{row['user_id']}> · **{row['rating']:.0f} MMR**\n{row['wins']}W / {row['losses']}L · {winrate:.0f}%{role}")
         embed = discord.Embed(title=_("🏆 Inhouse leaderboard"), description="\n\n".join(lines) or _("No competitive games yet."), colour=discord.Colour.gold())
         embed.set_footer(text=_("Scope {scope} · Page {page}").format(scope=scope_id, page=page + 1))
         return embed
@@ -124,8 +127,10 @@ class InhouseIntegration:
                 user = player["user_id"]
                 movement = by_user.get(user)
                 suffix = f" · {movement['delta']:+.1f} → {movement['after']:.0f}" if movement else ""
-                lines.append(f"{player['lane'].upper()} · <@{user}>{suffix}" if user else f"{player['lane'].upper()} · —")
-            embed.add_field(name=_("Team {side}").format(side=side.upper()), value="\n".join(lines) or "—", inline=False)
+                role = f"{self.position_icon(player['lane'])} {player['lane'].upper()}"
+                lines.append(f"{role} · <@{user}>{suffix}" if user else f"{role} · —")
+            colour_icon = "🔵" if side == game["blue_side"] else "🔴"
+            embed.add_field(name=f"{colour_icon} " + _("Team {side}").format(side=side.upper()), value="\n".join(lines) or "—", inline=False)
         return embed
 
     async def _inhouse_announce_result(self, channel, reservation):
@@ -221,11 +226,11 @@ class InhouseIntegration:
             embed.description += "\n" + _("Test mode · excluded from profiles")
         lines = []
         for item in entries[:15]:
-            prefs = [item["primary_lane"].upper()] if item["primary_lane"] else []
+            prefs = [f"{self.position_icon(item['primary_lane'])} {item['primary_lane'].upper()}"] if item["primary_lane"] else []
             if item["secondary_lane"]:
-                prefs.append(item["secondary_lane"].upper())
+                prefs.append(f"{self.position_icon(item['secondary_lane'])} {item['secondary_lane'].upper()}")
             if item["fill"]:
-                prefs.append(_("Fill"))
+                prefs.append(f"{self.position_icon('fill')} " + _("Fill"))
             duo = " 👥" if item["duo_id"] else ""
             if item["duo_id"] and not any(p["user_id"] == item["duo_id"] for p in entries):
                 duo = " ⏳ " + _("waiting for duo")
@@ -240,7 +245,7 @@ class InhouseIntegration:
         for lane in LANES:
             eligible = sum(item["primary_lane"] == lane or item["secondary_lane"] == lane or item["fill"] for item in entries)
             if eligible < 2:
-                missing.append(f"{lane.upper()} {2 - eligible}")
+                missing.append(f"{self.position_icon(lane)} {lane.upper()} {2 - eligible}")
         if len(entries) < 10:
             reason = _("Need {count} more players.").format(count=10 - len(entries))
         else:
@@ -560,9 +565,10 @@ class InhouseIntegration:
             rating = await self._identity_call(self.ratings.game_ratings, guild.id, reservation["match_id"])
             if not rating:
                 rating = (await self._identity_call(self.ratings.matchmaking_snapshot, guild.id, reservation["queue_id"], [p["user_id"] for p in reservation["players"] if p["user_id"]]))["ratings"]
+            game = await self._identity_call(self.matches.get_match, guild.id, reservation["match_id"])
             for side in ("a", "b"):
-                lines.append(f"**{side.upper()}**")
-                lines.extend(f"{p['lane'].upper()} · <@{p['user_id']}>" + (f" · {rating[p['user_id']]:.0f} MMR" if p["user_id"] in rating else "") for p in reservation["players"] if p["side"] == side)
+                lines.append(f"{'🔵' if side == game['blue_side'] else '🔴'} **{side.upper()}**")
+                lines.extend(f"{self.position_icon(p['lane'])} {p['lane'].upper()} · <@{p['user_id']}>" + (f" · {rating[p['user_id']]:.0f} MMR" if p["user_id"] in rating else "") for p in reservation["players"] if p["side"] == side)
             embed = discord.Embed(title=_("Inhouse match #{id}").format(id=reservation["match_id"]), description="\n".join(lines), colour=discord.Colour.blurple())
             panel = await thread.send(embed=embed, view=InhouseLobbyView(self))
             try:

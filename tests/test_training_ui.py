@@ -19,7 +19,7 @@ with patch.dict(sys.modules, {"discord": fake_discord, "redbot": types.ModuleTyp
 
 class TrainingUITests(unittest.IsolatedAsyncioTestCase):
     async def test_lineup_view_restricts_user(self):
-        view = module.LineupView(SimpleNamespace(), 123)
+        view = module.LineupView(SimpleNamespace(position_icon=lambda lane: "🔄"), 123)
         response = SimpleNamespace(send_message=AsyncMock())
         self.assertFalse(await view.interaction_check(SimpleNamespace(user=SimpleNamespace(id=456), response=response)))
         response.send_message.assert_awaited_once()

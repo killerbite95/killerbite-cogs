@@ -63,6 +63,9 @@ class RatingStoreTests(unittest.TestCase):
         self.assertEqual(self.ratings.leaderboard(1), [])
         a, b, report = self.finish(first)
         self.assertEqual(self.ratings.profile(1, a)["rating"], 1032)
+        with self.matches.transaction() as db:
+            lane = db.execute("SELECT lane FROM match_lineups WHERE game_id=? AND user_id=?", (first, a)).fetchone()[0]
+        self.assertEqual(next(row for row in self.ratings.leaderboard(1) if row["user_id"] == a)["last_lane"], lane)
         self.matches.respond(1, first, b, report, True)
         self.assertEqual(self.ratings.profile(1, a)["games"], 1)
         second = self.create_game(200)

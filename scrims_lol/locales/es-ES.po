@@ -648,7 +648,7 @@ msgid "**Scrims**\n`{create}` — publish a scrim.\n`{list}` — see the open sc
 msgstr "**Scrims**\n`{create}` — publica una scrim.\n`{list}` — muestra las scrims abiertas.\n`{info}` — consulta una scrim.\n`{join}` / `{leave}` — apúntate o sal.\n`{close}` — cierra con marcador.\n`{cancel}` — cancela la scrim.\n`{photo}` — adjunta una captura.\n`{team}` — gestiona equipos.\n`{identity}` — gestiona tu identidad."
 
 msgid "Accept training"
-msgstr "Aceptar entrenamiento"
+msgstr "Aceptar Scrim"
 
 msgid "Save player"
 msgstr "Guardar jugador"
@@ -717,7 +717,7 @@ msgid "Invalid statistics"
 msgstr "Estadísticas no válidas"
 
 msgid "Training database schema is newer than this cog"
-msgstr "La base de entrenamientos es más reciente que este cog"
+msgstr "La base de Scrims es más reciente que este cog"
 
 msgid "Publication not found"
 msgstr "Publicación no encontrada"
@@ -780,7 +780,7 @@ msgid "A proposal already exists"
 msgstr "Ya existe una propuesta"
 
 msgid "Use this in the private training thread."
-msgstr "Usa esto en el hilo privado del entrenamiento."
+msgstr "Usa esto en el hilo privado de la Scrim."
 
 msgid "No game is in progress"
 msgstr "No hay una partida en curso"
@@ -804,7 +804,7 @@ msgid "Invalid history page"
 msgstr "Página del historial no válida"
 
 msgid "A private training thread is required"
-msgstr "Se necesita un hilo privado de entrenamiento"
+msgstr "Se necesita un hilo privado de Scrim"
 
 msgid "Use an HTTPS image URL"
 msgstr "Usa una URL de imagen HTTPS"
@@ -816,13 +816,13 @@ msgid "Statistics cannot be negative"
 msgstr "Las estadísticas no pueden ser negativas"
 
 msgid "Training search published."
-msgstr "Búsqueda de entrenamiento publicada."
+msgstr "Búsqueda de Scrim publicada."
 
 msgid "Another game was proposed. The other side can accept or decline."
 msgstr "Se ha propuesto otra partida. El otro lado puede aceptar o rechazar."
 
 msgid "Use the training subcommands in the private encounter thread."
-msgstr "Usa los subcomandos de entrenamiento en el hilo privado del encuentro."
+msgstr "Usa los subcomandos de Scrim en el hilo privado del encuentro."
 
 msgid "Blue side updated."
 msgstr "Lado azul actualizado."
@@ -837,28 +837,28 @@ msgid "No active proposal"
 msgstr "No hay una propuesta activa"
 
 msgid "Invalid training action"
-msgstr "Acción de entrenamiento no válida"
+msgstr "Acción de Scrim no válida"
 
 msgid "Could not publish training search. Contact staff."
 msgstr "No se pudo publicar la búsqueda. Contacta con el staff."
 
 msgid "Training #{id} · {start}"
-msgstr "Entrenamiento #{id} · {start}"
+msgstr "Scrim #{id} · {start}"
 
 msgid "Training encounter #{id}"
-msgstr "Encuentro de entrenamiento #{id}"
+msgstr "Encuentro de Scrim #{id}"
 
 msgid "Representatives: {a} and {b}. Use /scrims training slot to set lineups. Each game is independent."
 msgstr "Representantes: {a} y {b}. Usa /scrims training slot para configurar alineaciones. Cada partida es independiente."
 
 msgid "Training matched: <#{thread}> · game #{game}."
-msgstr "Entrenamiento emparejado: <#{thread}> · partida #{game}."
+msgstr "Scrim emparejado: <#{thread}> · partida #{game}."
 
 msgid "Could not update training."
-msgstr "No se pudo actualizar el entrenamiento."
+msgstr "No se pudo actualizar el Scrim."
 
 msgid "Could not load training."
-msgstr "No se pudo cargar el entrenamiento."
+msgstr "No se pudo cargar el Scrim."
 
 msgid "Result recorded for game #{id}."
 msgstr "Resultado registrado para la partida #{id}."
@@ -873,10 +873,10 @@ msgid "Proposal: {status}."
 msgstr "Propuesta: {status}."
 
 msgid "Training thread: <#{id}>."
-msgstr "Hilo de entrenamiento: <#{id}>."
+msgstr "Hilo de Scrim: <#{id}>."
 
 msgid "Could not open private training thread."
-msgstr "No se pudo abrir el hilo privado de entrenamiento."
+msgstr "No se pudo abrir el hilo privado de Scrim."
 
 msgid "Prepare game #{id}."
 msgstr "Prepara la partida #{id}."
@@ -900,7 +900,7 @@ msgid "Could not save screenshot."
 msgstr "No se pudo guardar la captura."
 
 msgid "Training search #{id}"
-msgstr "Búsqueda de entrenamiento #{id}"
+msgstr "Búsqueda de Scrim #{id}"
 
 msgid "{side} is looking for {rival} · {time}"
 msgstr "{side} busca {rival} · {time}"
@@ -909,22 +909,22 @@ msgid "Both sides accepted. Prepare game #{id}."
 msgstr "Ambos lados han aceptado. Prepara la partida #{id}."
 
 msgid "Training matched, but the private thread could not be created. Use /scrims training thread with encounter ID {id}."
-msgstr "Entrenamiento emparejado, pero no se pudo crear el hilo privado. Usa /scrims training thread con el ID de encuentro {id}."
+msgstr "Scrim emparejado, pero no se pudo crear el hilo privado. Usa /scrims training thread con el ID de encuentro {id}."
 
 msgid "Training search cancelled."
-msgstr "Búsqueda de entrenamiento cancelada."
+msgstr "Búsqueda de Scrim cancelada."
 
 msgid "Publish a training search."
-msgstr "Publica una búsqueda de entrenamiento."
+msgstr "Publica una búsqueda de Scrim."
 
 msgid "Manage individual training games."
-msgstr "Gestiona partidas individuales de entrenamiento."
+msgstr "Gestiona partidas individuales de Scrim."
 
 msgid "Recover a missing private training thread."
-msgstr "Recupera un hilo privado de entrenamiento."
+msgstr "Recupera un hilo privado de Scrim."
 
 msgid "Cancel an open training publication."
-msgstr "Cancela una publicación de entrenamiento abierta."
+msgstr "Cancela una publicación de Scrim abierta."
 
 msgid "Set a player and position for your side's current game."
 msgstr "Configura un jugador y una posición para tu lado."
@@ -933,7 +933,7 @@ msgid "Set the blue side for the game being prepared (A or B)."
 msgstr "Establece el lado azul para la partida en preparación (A o B)."
 
 msgid "Prepare the next accepted training game."
-msgstr "Prepara la siguiente partida de entrenamiento aceptada."
+msgstr "Prepara la siguiente partida de Scrim aceptada."
 
 msgid "Start a game or manage a continuation proposal."
 msgstr "Inicia una partida o gestiona una propuesta de continuación."
@@ -951,7 +951,7 @@ msgid "Attach an image URL to a game in this private encounter."
 msgstr "Adjunta una URL de imagen a una partida de este encuentro privado."
 
 msgid "Record visible player statistics for a training game."
-msgstr "Registra las estadísticas visibles de una partida de entrenamiento."
+msgstr "Registra las estadísticas visibles de una partida de Scrim."
 
 msgid "Side A: {a} · Side B: {b}. Use /scrims training slot to set lineups. Each game is independent."
 msgstr "Lado A: {a} · Lado B: {b}. Usa /scrims training slot para configurar alineaciones. Cada partida es independiente."
@@ -984,10 +984,10 @@ msgid "You are not signed up"
 msgstr "No estás apuntado"
 
 msgid "You joined the training search."
-msgstr "Te has apuntado a la búsqueda de entrenamiento."
+msgstr "Te has apuntado a la búsqueda de Scrim."
 
 msgid "You left the training search."
-msgstr "Has salido de la búsqueda de entrenamiento."
+msgstr "Has salido de la búsqueda de Scrim."
 
 msgid "Side {side}"
 msgstr "Lado {side}"
@@ -1032,7 +1032,7 @@ msgid "Encounter closed; pending results are retained."
 msgstr "Encuentro cerrado; se conservan los resultados pendientes."
 
 msgid "Training controls restored."
-msgstr "Controles del entrenamiento restaurados."
+msgstr "Controles de la Scrim restaurados."
 
 msgid "Encounter reopened. Use the thread command if the thread is missing."
 msgstr "Encuentro reabierto. Usa el comando de hilo si no está disponible."
@@ -1854,7 +1854,7 @@ msgid "Identities and conflicts"
 msgstr "Identidades y conflictos"
 
 msgid "Training encounters"
-msgstr "Encuentros de entrenamiento"
+msgstr "Encuentros de Scrim"
 
 msgid "Control recovery"
 msgstr "Recuperación de controles"
@@ -2428,3 +2428,141 @@ msgstr "Fallback · {side} · {name}"
 
 msgid "{champion} · K/D/A {stats} · CS {cs} · Gold {gold}\nUnconfirmed suggestion; not assigned to a player."
 msgstr "{champion} · K/D/A {stats} · CS {cs} · Oro {gold}\nSugerencia sin confirmar; no se ha asignado a ningún jugador."
+
+msgid "Configure integration token"
+msgstr "Configurar token de integración"
+
+msgid "API token"
+msgstr "Token de API"
+
+msgid "Only the bot owner can configure credentials."
+msgstr "Solo el propietario del bot puede configurar credenciales."
+
+msgid "The token cannot be empty."
+msgstr "El token no puede estar vacío."
+
+msgid "Could not save credentials."
+msgstr "No se pudieron guardar las credenciales."
+
+msgid "Credentials saved. Integrations remain unchanged."
+msgstr "Credenciales guardadas. El estado de las integraciones no ha cambiado."
+
+msgid "Use the slash command to configure credentials privately."
+msgstr "Usa el comando slash para configurar credenciales de forma privada."
+
+msgid "Choose nan or arencup and set or remove."
+msgstr "Elige nan o arencup y set o remove."
+
+msgid "Could not remove credentials."
+msgstr "No se pudieron retirar las credenciales."
+
+msgid "Credentials removed. Integration settings remain unchanged."
+msgstr "Credenciales retiradas. El estado de las integraciones no ha cambiado."
+
+msgid "Rank range"
+msgstr "Rango"
+
+msgid "Draft preference"
+msgstr "Preferencia de draft"
+
+msgid "Fearless · preference only"
+msgstr "Fearless · solo preferencia"
+
+msgid "Scrim search #{id}"
+msgstr "Búsqueda de Scrim #{id}"
+
+msgid "Scrim encounter #{id}"
+msgstr "Encuentro de Scrim #{id}"
+
+msgid "Accept Scrim"
+msgstr "Aceptar Scrim"
+
+msgid "Record Scrim result"
+msgstr "Registrar resultado de Scrim"
+
+msgid "Scrim search published."
+msgstr "Búsqueda de Scrim publicada."
+
+msgid "You joined the scrim search."
+msgstr "Te has apuntado a la búsqueda de Scrim."
+
+msgid "You left the scrim search."
+msgstr "Has salido de la búsqueda de Scrim."
+
+msgid "Use the scrim subcommands in the private encounter thread."
+msgstr "Usa los subcomandos de Scrim en el hilo privado del encuentro."
+
+msgid "Scrim controls restored."
+msgstr "Controles de la Scrim restaurados."
+
+msgid "Scrim search cancelled."
+msgstr "Búsqueda de Scrim cancelada."
+
+msgid "Could not publish scrim search. Contact staff."
+msgstr "No se pudo publicar la búsqueda. Contacta con el staff."
+
+msgid "Scrim #{id} · {start}"
+msgstr "Scrim #{id} · {start}"
+
+msgid "Could not update scrim."
+msgstr "No se pudo actualizar el Scrim."
+
+msgid "Scrim matched: <#{thread}> · game #{game}."
+msgstr "Scrim emparejado: <#{thread}> · partida #{game}."
+
+msgid "Could not load scrim."
+msgstr "No se pudo cargar el Scrim."
+
+msgid "Scrim thread: <#{id}>."
+msgstr "Hilo de Scrim: <#{id}>."
+
+msgid "Could not open private scrim thread."
+msgstr "No se pudo abrir el hilo privado de Scrim."
+
+msgid "Scrim matched, but the private thread could not be created. Use /scrims training thread with encounter ID {id}."
+msgstr "Scrim emparejado, pero no se pudo crear el hilo privado. Usa /scrims training thread con el ID de encuentro {id}."
+
+msgid "New Scrims use independent games. Use /scrims training for lineups, results and voluntary continuation."
+msgstr "Las Scrims nuevas tienen partidas independientes. Usa /scrims training para alineaciones, resultados y continuidad voluntaria."
+
+msgid "Last role"
+msgstr "Última posición"
+
+msgid "Use this in the private Scrim thread."
+msgstr "Usa esto en el hilo privado de la Scrim."
+
+msgid "Invalid Scrim action"
+msgstr "Acción de Scrim no válida"
+
+msgid "A private Scrim thread is required"
+msgstr "Se necesita un hilo privado de Scrim"
+
+msgid "🎯 Legacy Scrim L-{id} · {side}"
+msgstr "🎯 Scrim heredada L-{id} · {side}"
+
+msgid "Scrim search S-{id}"
+msgstr "Búsqueda de Scrim S-{id}"
+
+msgid "Legacy Scrim L-{id} · {side} → {looks} · {start}"
+msgstr "Scrim heredada L-{id} · {side} → {looks} · {start}"
+
+msgid "New Scrim S-{id} · {start}"
+msgstr "Scrim nueva S-{id} · {start}"
+
+msgid "Use a legacy Scrim ID such as L-1. New Scrims use S-IDs and publication buttons."
+msgstr "Usa un ID de Scrim heredada como L-1. Las Scrims nuevas usan IDs S- y los botones de su publicación."
+
+msgid "Use a new Scrim ID such as S-1."
+msgstr "Usa un ID de Scrim nueva como S-1."
+
+msgid "Scrim publication not found."
+msgstr "No se encontró la publicación de Scrim."
+
+msgid "Scrim S-{id} · {status}\nOpen the publication: {link}"
+msgstr "Scrim S-{id} · {status}\nAbrir la publicación: {link}"
+
+msgid "Scrim S-{id} · {status} · publication message unavailable."
+msgstr "Scrim S-{id} · {status} · mensaje de publicación no disponible."
+
+msgid "**Scrims**\n`{create}` — publish a new Scrim. `{list}` — list open publications.\n**New Scrims (S-ID):** use the publication buttons to join or accept. `{new_info} S-1` shows the publication; `{new_cancel} S-1` cancels it. Use `{training}` in the private thread for independent games, results and voluntary continuation.\n**Legacy Scrims (L-ID):** use `{info}`, `{join}`, `{leave}`, `{close}`, `{cancel}` or `{photo}` with an L-ID, for example L-1.\n`{team}` — manage teams. `{identity}` — manage player identity."
+msgstr "**Scrims**\n`{create}` — publica una Scrim nueva. `{list}` — muestra las publicaciones abiertas.\n**Scrims nuevas (ID S-):** usa los botones de la publicación para apuntarte o aceptar. `{new_info} S-1` muestra la publicación; `{new_cancel} S-1` la cancela. Usa `{training}` en el hilo privado para partidas independientes, resultados y continuidad voluntaria.\n**Scrims heredadas (ID L-):** usa `{info}`, `{join}`, `{leave}`, `{close}`, `{cancel}` o `{photo}` con un ID L-, por ejemplo L-1.\n`{team}` — gestiona equipos. `{identity}` — gestiona tu identidad."

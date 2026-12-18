@@ -9,7 +9,7 @@ _ = Translator("ScrimsLoL", __file__)
 class PostSlotSelect(discord.ui.Select):
     def __init__(self, cog, message_id):
         self.cog, self.message_id = cog, message_id
-        options = [discord.SelectOption(label=f"{side.upper()} · {lane.title()}", value=f"{side}:{lane}")
+        options = [discord.SelectOption(label=f"{side.upper()} · {lane.title()}", value=f"{side}:{lane}", emoji=cog.position_icon(lane))
                    for side in ("a", "b") for lane in ("top", "jungle", "mid", "adc", "support")]
         super().__init__(placeholder=_("Choose your side and position"), options=options)
 
@@ -36,7 +36,7 @@ class TrainingPostView(discord.ui.View):
     def __init__(self, cog):
         super().__init__(timeout=None)
         self.cog = cog
-        self.accept.label = _("Accept training")
+        self.accept.label = _("Accept Scrim")
         self.join.label = _("Join")
         self.leave.label = _("Leave")
 
@@ -49,7 +49,7 @@ class TrainingPostView(discord.ui.View):
         await interaction.response.defer(ephemeral=True, thinking=True)
         await self.cog.training_leave_interaction(interaction)
 
-    @discord.ui.button(label="Accept training", style=discord.ButtonStyle.success, custom_id="training:accept")
+    @discord.ui.button(label="Accept Scrim", style=discord.ButtonStyle.success, custom_id="training:accept")
     async def accept(self, interaction, button):
         if interaction.guild is None:
             await interaction.response.send_message(_("This only works in a server."), ephemeral=True)
@@ -60,7 +60,7 @@ class TrainingPostView(discord.ui.View):
 
 class ResultModal(discord.ui.Modal):
     def __init__(self, cog, game_id):
-        super().__init__(title=_("Record training result"))
+        super().__init__(title=_("Record Scrim result"))
         self.cog, self.game_id = cog, game_id
         self.winner = discord.ui.TextInput(label=_("Winning side (A or B)"), max_length=1)
         self.add_item(self.winner)
@@ -116,8 +116,8 @@ class ResultDecisionView(discord.ui.View):
 
 
 class LaneSelect(discord.ui.Select):
-    def __init__(self):
-        super().__init__(placeholder=_("Choose a position"), options=[discord.SelectOption(label=_(lane.title()), value=lane) for lane in ("top", "jungle", "mid", "adc", "support")], row=0)
+    def __init__(self, cog):
+        super().__init__(placeholder=_("Choose a position"), options=[discord.SelectOption(label=_(lane.title()), value=lane, emoji=cog.position_icon(lane)) for lane in ("top", "jungle", "mid", "adc", "support")], row=0)
 
     async def callback(self, interaction):
         self.view.lane = self.values[0]
@@ -138,7 +138,7 @@ class LineupView(discord.ui.View):
         super().__init__(timeout=180)
         self.cog, self.user_id, self.lane, self.player = cog, user_id, None, None
         self.game_id = game_id
-        self.add_item(LaneSelect())
+        self.add_item(LaneSelect(cog))
         self.add_item(PlayerSelect())
         self.save.label = _("Save player")
 

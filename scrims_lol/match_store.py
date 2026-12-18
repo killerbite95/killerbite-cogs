@@ -272,6 +272,10 @@ class MatchStore:
         with self.transaction() as db:
             return [dict(row) for row in db.execute("SELECT id,mode,status,result_state,winner,created_at,is_test FROM match_games WHERE guild_id=? ORDER BY created_at DESC,id DESC LIMIT ?", (guild_id, max(1, min(int(limit), 100))))]
 
+    def active_count(self, guild_id):
+        with self.transaction() as db:
+            return db.execute("SELECT COUNT(*) FROM match_games WHERE guild_id=? AND status IN ('preparing','playing')", (guild_id,)).fetchone()[0]
+
     def admin_history(self, guild_id, game_id):
         with self.transaction() as db:
             self._game(db, guild_id, game_id)
