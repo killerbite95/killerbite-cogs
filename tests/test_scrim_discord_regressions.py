@@ -130,6 +130,27 @@ class ScrimDiscordTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("sensitive internals", captured.output[0])
         self.assertIn("Could not cancel", self.cog._reply.await_args.args[1])
 
+    async def test_strict_followup_answers_permission_and_discord_errors(self):
+        class View:
+            pass
+        async def strict_send(**kwargs):
+            if "view" in kwargs and not isinstance(kwargs["view"], View):
+                raise TypeError("invalid view")
+            if "embed" in kwargs and kwargs["embed"] is None:
+                raise TypeError("invalid embed")
+        response = AsyncMock(side_effect=strict_send)
+        self.ctx.interaction = SimpleNamespace(response=SimpleNamespace(is_done=lambda: True), followup=SimpleNamespace(send=response))
+        self.cog._reply = load_method("_reply", {"discord": SimpleNamespace(ui=SimpleNamespace(View=View))}).__get__(self.cog)
+        self.ctx.author.id = 99
+        await self.cancel(self.cog, self.ctx, "S-1")
+        self.assertIn("Only the author", response.await_args.kwargs["content"])
+        self.ctx.author.id = 10
+        self.message.delete.side_effect = HTTPException("test")
+        self.message.edit.side_effect = HTTPException("test")
+        await self.cancel(self.cog, self.ctx, "S-1")
+        self.assertIn("public message could not be updated", response.await_args.kwargs["content"])
+        self.assertEqual(response.await_count, 2)
+
 
 class ThreadCommandTests(unittest.IsolatedAsyncioTestCase):
     def wrapper(self):
@@ -207,9 +228,58 @@ class ThreadCommandTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Game not found", cog._reply.await_args.args[1])
 
     async def test_reply_uses_followup_after_defer(self):
-        reply = load_method("_reply", {})
-        interaction = SimpleNamespace(response=SimpleNamespace(is_done=lambda: True), followup=SimpleNamespace(send=AsyncMock()))
+        class View:
+            pass
+        class LayoutView:
+            pass
+        discord = SimpleNamespace(ui=SimpleNamespace(View=View, LayoutView=LayoutView))
+        reply = load_method("_reply", {"discord": discord})
+        async def strict_send(**kwargs):
+            if "view" in kwargs and not isinstance(kwargs["view"], (View, LayoutView)):
+                raise TypeError("invalid view")
+            if "embed" in kwargs and kwargs["embed"] is None:
+                raise TypeError("invalid embed")
+        interaction = SimpleNamespace(response=SimpleNamespace(is_done=lambda: True), followup=SimpleNamespace(send=AsyncMock(side_effect=strict_send)))
         ctx = SimpleNamespace(interaction=interaction, send=AsyncMock())
         await reply(None, ctx, "test")
-        interaction.followup.send.assert_awaited_once()
+        self.assertNotIn("view", interaction.followup.send.await_args.kwargs)
+        self.assertNotIn("embed", interaction.followup.send.await_args.kwargs)
+        embed, view = object(), View()
+        await reply(None, ctx, "test", embed=embed)
+        self.assertIs(interaction.followup.send.await_args.kwargs["embed"], embed)
+        await reply(None, ctx, "test", view=view)
+        self.assertIs(interaction.followup.send.await_args.kwargs["view"], view)
+        layout = LayoutView()
+        await reply(None, ctx, "test", view=layout)
+        self.assertIs(interaction.followup.send.await_args.kwargs["view"], layout)
+        await reply(None, ctx, "test", view=object())
+        self.assertNotIn("view", interaction.followup.send.await_args.kwargs)
         ctx.send.assert_not_awaited()
+
+    async def test_reply_preserves_prefix_send_arguments(self):
+        reply = load_method("_reply", {"PRIVATE_DELETE_AFTER": 20})
+        ctx = SimpleNamespace(interaction=None, send=AsyncMock())
+        await reply(None, ctx, "test")
+        ctx.send.assert_awaited_once_with("test", embed=None, view=None, delete_after=20)
+
+    async def test_missing_post_returns_strict_deferred_followup(self):
+        class View:
+            pass
+        reply = load_method("_reply", {"discord": SimpleNamespace(ui=SimpleNamespace(View=View))})
+        async def strict_send(**kwargs):
+            if "view" in kwargs and not isinstance(kwargs["view"], View):
+                raise TypeError("invalid view")
+            if "embed" in kwargs and kwargs["embed"] is None:
+                raise TypeError("invalid embed")
+        interaction = SimpleNamespace(response=SimpleNamespace(is_done=lambda: True), followup=SimpleNamespace(send=AsyncMock(side_effect=strict_send)))
+        ctx = SimpleNamespace(interaction=interaction, author=SimpleNamespace(id=10), defer=AsyncMock(), send=AsyncMock())
+        async def call(function, *args):
+            raise training.TrainingError("Publication not found")
+        cog = SimpleNamespace(_require_guild=AsyncMock(return_value=SimpleNamespace(id=1)), _identity_call=call,
+                              training=SimpleNamespace(cancel_post=object(), get_post=object()),
+                              bot=SimpleNamespace(is_mod=AsyncMock(return_value=False)))
+        cog._reply = reply.__get__(cog)
+        await load_method("training_cancel", GLOBALS)(cog, ctx, "S-3")
+        ctx.defer.assert_awaited_once()
+        self.assertEqual(interaction.followup.send.await_args.kwargs["content"], "Scrim publication not found.")
+        self.assertTrue(interaction.followup.send.await_args.kwargs["ephemeral"])

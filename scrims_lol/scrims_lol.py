@@ -762,9 +762,17 @@ class ScrimsLoL(InhouseIntegration, DashboardIntegration, commands.Cog):
     ) -> Optional[discord.Message]:
         """Responde en privado: efimero en slash, autoborrado en prefijo."""
         if ctx.interaction is not None:
+            kwargs = {"ephemeral": True}
+            if content is not None:
+                kwargs["content"] = content
+            if embed is not None:
+                kwargs["embed"] = embed
+            view_types = tuple(cls for cls in (getattr(discord.ui, "View", None), getattr(discord.ui, "LayoutView", None)) if isinstance(cls, type))
+            if view_types and isinstance(view, view_types):
+                kwargs["view"] = view
             if ctx.interaction.response.is_done():
-                return await ctx.interaction.followup.send(content, embed=embed, view=view, ephemeral=True)
-            return await ctx.send(content, embed=embed, view=view, ephemeral=True)
+                return await ctx.interaction.followup.send(**kwargs)
+            return await ctx.send(**kwargs)
         return await ctx.send(
             content,
             embed=embed,
