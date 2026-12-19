@@ -215,10 +215,71 @@ class CloseSeasonView(discord.ui.View):
         await interaction.response.edit_message(content="La temporada sigue activa.", view=None)
 
 
+class QueueAdminSelect(discord.ui.Select):
+    def __init__(self, queues):
+        options = [discord.SelectOption(label=f"#{q['id']} · {q['name']}"[:100], value=str(q['id'])) for q in queues]
+        super().__init__(placeholder="Administrar una cola", options=options, row=0)
+
+    async def callback(self, interaction):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        try:
+            await self.view.cog._inhouse_send_manage_panel(interaction, int(self.values[0]))
+        except QueueError:
+            await interaction.followup.send(content="Esta cola ya no existe o ha sido eliminada. Actualiza el panel para continuar.", ephemeral=True)
+        except (sqlite3.Error, discord.HTTPException):
+            await interaction.followup.send(content="No se pudo abrir la cola. Inténtalo de nuevo.", ephemeral=True)
+
+
+class QueueAdminHomeView(discord.ui.View):
+    def __init__(self, cog, guild_id, user_id, page, queues, has_next):
+        super().__init__(timeout=180)
+        self.cog, self.guild_id, self.user_id, self.page = cog, guild_id, user_id, page
+        self.previous.disabled = page == 0
+        self.next.disabled = not has_next
+        if queues:
+            self.add_item(QueueAdminSelect(queues))
+
+    async def interaction_check(self, interaction):
+        if not interaction.guild or interaction.guild.id != self.guild_id or interaction.user.id != self.user_id:
+            await interaction.response.send_message("Este panel pertenece a otro administrador.", ephemeral=True)
+            return False
+        if not (interaction.user.guild_permissions.manage_guild or await self.cog.bot.is_admin(interaction.user)):
+            await interaction.response.send_message("Ya no tienes permisos para administrar las colas.", ephemeral=True)
+            return False
+        return True
+
+    async def show_page(self, interaction, page):
+        await interaction.response.defer()
+        try:
+            embed, view = await self.cog._inhouse_admin_home_page(self.guild_id, self.user_id, page)
+            await interaction.message.edit(embed=embed, view=view)
+            self.stop()
+        except (sqlite3.Error, discord.HTTPException):
+            await interaction.followup.send(content="No se pudo actualizar el panel de administración.", ephemeral=True)
+
+    @discord.ui.button(label="Anterior", style=discord.ButtonStyle.secondary, row=1)
+    async def previous(self, interaction, button):
+        await self.show_page(interaction, max(0, self.page - 1))
+
+    @discord.ui.button(label="Siguiente", style=discord.ButtonStyle.secondary, row=1)
+    async def next(self, interaction, button):
+        await self.show_page(interaction, self.page + 1)
+
+    @discord.ui.button(label="Actualizar", style=discord.ButtonStyle.secondary, row=1)
+    async def refresh(self, interaction, button):
+        await self.show_page(interaction, self.page)
+
+    @discord.ui.button(label="Crear cola", style=discord.ButtonStyle.primary, row=1)
+    async def create(self, interaction, button):
+        view = SetupView(self.cog, self.guild_id, interaction.channel.id, self.user_id)
+        await interaction.response.send_message("Crea una cola en este canal. La cola permanece abierta hasta que se cierre o lo indique el horario.", view=view, ephemeral=True)
+
+
 class DeleteQueueView(discord.ui.View):
     def __init__(self, cog, guild_id, queue_id, user_id):
         super().__init__(timeout=60)
         self.cog, self.guild_id, self.queue_id, self.user_id = cog, guild_id, queue_id, user_id
+        self.used = False
 
     @discord.ui.button(label="Confirmar eliminación", style=discord.ButtonStyle.danger)
     async def confirm(self, interaction, button):
@@ -228,13 +289,19 @@ class DeleteQueueView(discord.ui.View):
         if not (interaction.user.guild_permissions.manage_guild or await self.cog.bot.is_admin(interaction.user)):
             await interaction.response.send_message("Ya no tienes permisos para administrar las colas.", ephemeral=True)
             return
+        if self.used:
+            await interaction.response.send_message("Esta confirmación ya se ha utilizado.", ephemeral=True)
+            return
+        self.used = True
         await interaction.response.defer(ephemeral=True, thinking=True)
         self.stop()
         try:
             failures = await self.cog._inhouse_delete_queue(interaction.guild, self.queue_id, interaction.user.id)
-            message = "Cola eliminada. Se conserva el historial competitivo."
-            if failures:
-                message += " No se pudieron actualizar algunos mensajes de Discord; revisa los permisos."
+            message = f"La cola #{self.queue_id} se ha eliminado lógicamente. El historial y el MMR se han conservado."
+            if 'panel' in failures:
+                message += " Discord no permitió borrar el panel; se intentó desactivarlo visualmente."
+            if any(failure != 'panel' for failure in failures):
+                message += " No se pudieron actualizar algunos avisos de Discord."
             await interaction.followup.send(content=message, ephemeral=True)
         except QueueError as exc:
             await interaction.followup.send(content=_(str(exc)), ephemeral=True)
@@ -247,6 +314,7 @@ class DeleteQueueView(discord.ui.View):
         if interaction.user.id != self.user_id:
             await interaction.response.send_message("Esta confirmación pertenece a otro administrador.", ephemeral=True)
             return
+        self.used = True
         self.stop()
         await interaction.response.edit_message(content="Eliminación cancelada.", view=None)
 
@@ -435,6 +503,21 @@ class Inhouses(VoiceIntegration, InhouseIntegration, commands.Cog):
             await self._reply(ctx, _("This command only works in a server."))
         return ctx.guild
 
+    async def _inhouse_admin_home_page(self, guild_id, user_id, page=0):
+        queues = await self._identity_call(self.queues.list_queues, guild_id)
+        page = min(max(0, page), max(0, (len(queues) - 1) // 5))
+        selected = queues[page * 5:(page + 1) * 5]
+        lines = []
+        for item in selected:
+            q = await self._identity_call(self.queues.get_queue, guild_id, item['id'])
+            settings = await self._identity_call(self.ratings.current_settings, guild_id, 0, q['id'])
+            state = 'CERRADA' if not q['enabled'] else 'SUSPENDIDA' if q['suspended'] else 'ABIERTA' if q['schedule_open'] else 'PROGRAMADA'
+            yes = lambda value: 'Activado' if value else 'Desactivado'
+            lines.append(f"**#{q['id']} · {discord.utils.escape_markdown(q['name'])}**\nCanal: <#{q['channel_id']}> · Estado: {state} · Jugadores: {len(q['entries'])}/10\nMMR: {'Independiente' if settings['independent'] else 'Global'} · Tiempo para confirmar una partida: {q['ready_seconds']} segundos\nHorario: {'Configurado' if q['schedule'] else 'Siempre disponible'} · Dúos: {yes(q['allow_duo'])} · Fill: {yes(q['allow_fill'])} · Secundaria: {yes(q['allow_secondary'])}")
+        embed = discord.Embed(title="⚙️ Administración de colas de Inhouses", description="\n\n".join(lines) or "No hay colas. Crea una para comenzar.", colour=COLOR_TEAM)
+        embed.set_footer(text=f"Página {page + 1} · Selecciona una cola para administrarla")
+        return embed, QueueAdminHomeView(self, guild_id, user_id, page, selected, (page + 1) * 5 < len(queues))
+
     def _dashboard_register(self, dashboard=None):
         dashboard = dashboard or self.bot.get_cog("Dashboard")
         if dashboard is None:
@@ -518,8 +601,9 @@ class Inhouses(VoiceIntegration, InhouseIntegration, commands.Cog):
             await self._reply(ctx, _("Only admins can manage queues."))
             return
         target = channel or ctx.channel
-        description = ("Configura el nombre de la cola, el tiempo de confirmación y el modo de prueba. "
-                       "Podrás revisar los valores antes de crearla.")
+        description = ("Configura el nombre y el tiempo para confirmar una partida. Cuando se forme una partida, "
+                       "los jugadores tendrán ese tiempo para aceptar. La cola permanece abierta hasta que se cierre o lo indique el horario. "
+                       "Podrás revisar los valores antes de crearla y ajustar las demás opciones después.")
         embed = discord.Embed(title="⚙️ Crear cola de Inhouses", description=description, colour=COLOR_TEAM)
         embed.add_field(name="Canal de la cola", value=target.mention, inline=False)
         await self._reply(ctx, embed=embed, view=SetupView(self, guild.id, target.id, ctx.author.id), keep=True)
@@ -539,7 +623,18 @@ class Inhouses(VoiceIntegration, InhouseIntegration, commands.Cog):
             await self._reply(ctx, _("Queue not found."))
             return
         name = discord.utils.escape_markdown(queue["name"])
-        await self._reply(ctx, f"¿Eliminar la cola #{queue_id} · {name}? Se conservará el historial competitivo.", view=DeleteQueueView(self, guild.id, queue_id, ctx.author.id), keep=True)
+        await self._reply(ctx, f"¿Eliminar la cola #{queue_id} · {name}? Se ocultará y se cancelarán las esperas y confirmaciones pendientes. Se conservarán resultados, historial, MMR y auditoría. Esta cola no podrá volver a utilizarse.", view=DeleteQueueView(self, guild.id, queue_id, ctx.author.id), keep=True)
+
+    async def inhouse_delete_prompt_interaction(self, interaction, queue_id):
+        try:
+            queue = await self._identity_call(self.queues.get_queue, interaction.guild.id, queue_id)
+            name = discord.utils.escape_markdown(queue['name'])
+            view = DeleteQueueView(self, interaction.guild.id, queue_id, interaction.user.id)
+            await interaction.response.send_message(f"¿Eliminar la cola #{queue_id} · {name}? Se ocultará y se cancelarán las esperas y confirmaciones pendientes. Se conservarán resultados, historial, MMR y auditoría. Esta cola no podrá volver a utilizarse.", view=view, ephemeral=True)
+        except QueueError:
+            await interaction.response.send_message("Esta cola ya no existe o ha sido eliminada. Actualiza el panel para continuar.", ephemeral=True)
+        except sqlite3.Error:
+            await interaction.response.send_message("No se pudo consultar la cola.", ephemeral=True)
 
     @inhouseset.command(name="list")
     async def inhouse_admin_list(self, ctx: commands.Context) -> None:
@@ -551,9 +646,14 @@ class Inhouses(VoiceIntegration, InhouseIntegration, commands.Cog):
             await self._reply(ctx, _("Only admins can manage queues."))
             return
         queues = await self._identity_call(self.queues.list_queues, guild.id)
-        lines = [f"#{q['id']} · {discord.utils.escape_markdown(q['name'])} · <#{q['channel_id']}> · {('Abierta' if q['schedule_open'] else 'Fuera de horario') if q['enabled'] else 'Cerrada'}" for q in queues]
-        for offset in range(0, max(1, len(lines)), 20):
-            await self._reply(ctx, embed=discord.Embed(title="Colas de Inhouses", description="\n".join(lines[offset:offset + 20]) or "No hay colas.", colour=COLOR_TEAM), keep=True)
+        lines = []
+        for q in queues:
+            settings = await self._identity_call(self.ratings.current_settings, guild.id, 0, q['id'])
+            state = 'Cerrada' if not q['enabled'] else 'Suspendida' if q['suspended'] else 'Abierta' if q['schedule_open'] else 'Programada · fuera de horario'
+            scope = 'Independiente' if settings['independent'] else 'Global'
+            lines.append(f"**#{q['id']} · {discord.utils.escape_markdown(q['name'])}**\nCanal: <#{q['channel_id']}> · Estado: {state}\nJugadores: {q['waiting_count']}/10 · MMR: {scope}\nTiempo para confirmar una partida: {q['ready_seconds']} segundos")
+        for offset in range(0, max(1, len(lines)), 10):
+            await self._reply(ctx, embed=discord.Embed(title="Colas de Inhouses", description="\n\n".join(lines[offset:offset + 10]) or "No hay colas.", colour=COLOR_TEAM), keep=True)
 
     @inhouseset.command(name="season_start")
     async def inhouse_season_start(self, ctx: commands.Context, *, name: str) -> None:
@@ -729,9 +829,9 @@ class Inhouses(VoiceIntegration, InhouseIntegration, commands.Cog):
             await self._reply(ctx, _(str(exc)) if isinstance(exc, QueueError) else _("Could not update the queue."))
 
     @inhouseset.command(name="manage")
-    async def inhouse_manage(self, ctx: commands.Context, queue_id: int, enabled: Optional[bool] = None,
-                             ready_seconds: Optional[int] = None, cancel_pending: bool = True) -> None:
-        """Abre, cierra o configura una cola."""
+    async def inhouse_manage(self, ctx: commands.Context, queue_id: Optional[int] = None, abierta: Optional[bool] = None,
+                             tiempo_confirmacion: Optional[int] = None, cancelar_confirmaciones: bool = True) -> None:
+        """Abre el panel general o el de una cola por su ID. Usa open y close para abrir o cerrar."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -739,13 +839,79 @@ class Inhouses(VoiceIntegration, InhouseIntegration, commands.Cog):
             await self._reply(ctx, _("Only admins can manage queues."))
             return
         try:
-            failures = await self._inhouse_configure_queue(guild, queue_id, enabled, ready_seconds, cancel_pending, ctx.author.id)
+            if queue_id is None:
+                embed, view = await self._inhouse_admin_home_page(guild.id, ctx.author.id)
+                await self._reply(ctx, embed=embed, view=view, keep=True)
+                return
+            if abierta is None and tiempo_confirmacion is None:
+                embed, view = await self._inhouse_build_manage_panel(guild.id, queue_id, ctx.author.id)
+                await self._reply(ctx, embed=embed, view=view, keep=True)
+                return
+            failures = await self._inhouse_configure_queue(guild, queue_id, abierta, tiempo_confirmacion, cancelar_confirmaciones, ctx.author.id)
             if failures:
                 await self._reply(ctx, _("Queue settings saved, but some Discord messages could not be updated."))
                 return
-            await self._reply(ctx, _("Queue settings updated."))
+            message = f"La cola #{queue_id} se ha {'abierto' if abierta else 'cerrado'}." if abierta is not None else f"El tiempo para confirmar una partida se ha cambiado a {tiempo_confirmacion} segundos."
+            if abierta:
+                queue = await self._identity_call(self.queues.get_queue, guild.id, queue_id)
+                if queue['suspended']:
+                    message += " Permanece suspendida."
+                elif not queue['schedule_open']:
+                    message += " No admite inscripciones hasta su horario."
+            await self._reply(ctx, message)
         except (QueueError, sqlite3.Error) as exc:
-            await self._reply(ctx, _(str(exc)) if isinstance(exc, QueueError) else _("Could not update the queue."))
+            await self._reply(ctx, f"No existe una cola activa con el ID {queue_id}." if isinstance(exc, QueueError) and str(exc) == 'Queue not found' else _(str(exc)) if isinstance(exc, QueueError) else _("Could not update the queue."))
+
+    @inhouseset.command(name="configure")
+    async def inhouse_configure(self, ctx: commands.Context, queue_id: int) -> None:
+        """Abre la configuración de una cola."""
+        guild = await self._require_guild(ctx)
+        if guild is None:
+            return
+        if not (ctx.author.guild_permissions.manage_guild or await self.bot.is_admin(ctx.author)):
+            await self._reply(ctx, _("Only admins can manage queues."))
+            return
+        try:
+            embed, view = await self._inhouse_build_manage_panel(guild.id, queue_id, ctx.author.id)
+            await self._reply(ctx, embed=embed, view=view, keep=True)
+        except QueueError:
+            await self._reply(ctx, f"No existe una cola activa con el ID {queue_id}.")
+        except sqlite3.Error:
+            await self._reply(ctx, "No se pudo abrir la configuración de la cola.")
+
+    async def _inhouse_semantic_queue_command(self, ctx, queue_id, enabled):
+        guild = await self._require_guild(ctx)
+        if guild is None:
+            return
+        if not (ctx.author.guild_permissions.manage_guild or await self.bot.is_admin(ctx.author)):
+            await self._reply(ctx, _("Only admins can manage queues."))
+            return
+        try:
+            failures = await self._inhouse_configure_queue(guild, queue_id, enabled, None, True, ctx.author.id)
+            message = f"La cola #{queue_id} se ha {'abierto' if enabled else 'cerrado'}."
+            if enabled:
+                queue = await self._identity_call(self.queues.get_queue, guild.id, queue_id)
+                if queue['suspended']:
+                    message += " Permanece suspendida."
+                elif not queue['schedule_open']:
+                    message += " No admite inscripciones hasta su horario."
+            if failures:
+                message += " El cambio está guardado, pero no se pudieron actualizar algunos mensajes de Discord."
+            await self._reply(ctx, message)
+        except QueueError as exc:
+            await self._reply(ctx, f"No existe una cola activa con el ID {queue_id}." if str(exc) == 'Queue not found' else _(str(exc)))
+        except sqlite3.Error:
+            await self._reply(ctx, "No se pudo actualizar la cola.")
+
+    @inhouseset.command(name="open")
+    async def inhouse_open(self, ctx: commands.Context, queue_id: int) -> None:
+        """Abre una cola para nuevas inscripciones."""
+        await self._inhouse_semantic_queue_command(ctx, queue_id, True)
+
+    @inhouseset.command(name="close")
+    async def inhouse_close(self, ctx: commands.Context, queue_id: int) -> None:
+        """Cierra una cola y cancela las confirmaciones pendientes."""
+        await self._inhouse_semantic_queue_command(ctx, queue_id, False)
 
     @inhouse.command(name="duo_disband")
     async def inhouse_duo_disband(self, ctx: commands.Context, queue_id: Optional[int] = None) -> None:
@@ -933,7 +1099,7 @@ class Inhouses(VoiceIntegration, InhouseIntegration, commands.Cog):
         count, kills, deaths, assists = _known_kda(rows)
         if count:
             embed.add_field(name=_("Available statistics · all Inhouses"), value=_("{count} games · K/D/A {kills}/{deaths}/{assists}").format(count=count, kills=kills, deaths=deaths, assists=assists), inline=False)
-        embed.set_footer(text=_("Scope {scope} · Page {page}").format(scope=scope, page=max(1, page)))
+        embed.set_footer(text=f"{'MMR global' if scope == 0 else f'MMR independiente · Cola #{scope}'} · Página {max(1, page)}")
         return embed
 
     @inhouse.command(name="ranking")

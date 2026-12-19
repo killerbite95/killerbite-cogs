@@ -205,6 +205,114 @@ class CogTests(unittest.IsolatedAsyncioTestCase):
             view = QueueView(self.cog, enabled)
             for lane in ('top', 'jungle', 'mid', 'adc', 'support'):
                 self.assertEqual(getattr(view, lane).disabled, not enabled)
+            self.assertEqual(view.join.label, 'Join queue' if enabled else 'Queue closed')
+            self.assertFalse(view.leave.disabled)
+        self.assertEqual(QueueView(self.cog, False, scheduled=True).join.label, 'Outside scheduled hours')
+        self.assertEqual(QueueView(self.cog, False, suspended=True).join.label, 'Queue suspended')
+
+    async def test_queue_panel_shows_progress_and_human_rating_scope(self):
+        await self.package.setup(self.bot)
+        import discord
+        class CaptureEmbed(FakeEmbed):
+            def __init__(self, **kwargs):
+                super().__init__(**kwargs)
+                self.__dict__.update(kwargs)
+        q = self.cog.queues.create_queue(1, 'Principal', 10)
+        self.cog.queues.join(1, q, 101, 'top', 'mid', True)
+        with patch.object(discord, 'Embed', CaptureEmbed):
+            _, embed = await self.cog._inhouse_queue_embed(1, q)
+            self.assertIn('ABIERTA', embed.description)
+            self.assertIn('Jugadores: 1/10', embed.description)
+            self.assertIn('Faltan 9 plazas', embed.description)
+            self.assertIn('MMR global', embed.fields[-1]['value'])
+            self.assertIn('acepta cualquier posición', embed.fields[1]['value'])
+            self.cog.ratings.set_queue_scope(1, q, True, 99)
+            _, embed = await self.cog._inhouse_queue_embed(1, q)
+            self.assertIn('MMR independiente', embed.fields[-1]['value'])
+            queue = self.cog.queues.get_queue(1, q)
+            with patch.object(self.cog.queues, 'get_queue', return_value={**queue, 'schedule_open': False}):
+                _, embed = await self.cog._inhouse_queue_embed(1, q)
+                self.assertIn('PROGRAMADA', embed.description)
+            self.cog.queues.configure(1, q, False)
+            _, embed = await self.cog._inhouse_queue_embed(1, q)
+            self.assertIn('CERRADA', embed.description)
+            self.cog.queues.configure(1, q, True)
+            self.cog.queues.set_suspended(1, q, True, 99)
+            _, embed = await self.cog._inhouse_queue_embed(1, q)
+            self.assertIn('SUSPENDIDA', embed.description)
+
+    async def test_queue_suspension_blocks_new_actions_and_preserves_waiters(self):
+        await self.package.setup(self.bot)
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        for i, lane in enumerate(('top', 'jungle', 'mid', 'adc', 'support') * 2):
+            self.cog.queues.join(1, q, 100+i, lane, now=10+i)
+        invite = self.cog.queues.invite(1, q, 100, 101, now=21)
+        self.cog.queues.set_suspended(1, q, True, 99)
+        self.cog.queues.initialize()
+        self.assertTrue(self.cog.queues.get_queue(1, q)['suspended'])
+        self.assertEqual(len(self.cog.queues.get_queue(1, q)['entries']), 10)
+        self.assertEqual(self.cog.queues.queues_ready_to_match(), [])
+        with self.assertRaisesRegex(Exception, 'Queue is suspended'):
+            self.cog.queues.join(1, q, 999, 'top', now=30)
+        with self.assertRaisesRegex(Exception, 'Queue is suspended'):
+            self.cog.queues.reserve(1, q, now=30)
+        with self.assertRaisesRegex(Exception, 'Queue is suspended'):
+            self.cog.queues.respond_invite(1, invite, 101, True)
+        self.cog.queues.leave(1, q, 109)
+        self.cog.queues.set_suspended(1, q, False, 99)
+        self.cog.queues.join(1, q, 109, 'support', now=31)
+        self.assertTrue(self.cog.queues.reserve(1, q, now=32))
+
+    async def test_queue_suspension_allows_existing_ready_check_to_finish(self):
+        await self.package.setup(self.bot)
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        for i, lane in enumerate(('top', 'jungle', 'mid', 'adc', 'support') * 2):
+            self.cog.queues.join(1, q, 100+i, lane, now=10+i)
+        reservation = self.cog.queues.reserve(1, q, now=30)
+        self.cog.queues.set_suspended(1, q, True, 99)
+        for player in self.cog.queues.get_reservation(1, reservation)['players']:
+            result = self.cog.queues.ready(1, reservation, player['user_id'], True, now=40)
+        self.assertEqual(result['status'], 'started')
+
+    async def test_preferences_preserve_current_roles_and_explain_restrictions(self):
+        await self.package.setup(self.bot)
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        self.cog.queues.set_message(1, q, 123)
+        self.cog.queues.join(1, q, 101, 'top', 'mid', True)
+        interaction = SimpleNamespace(guild=SimpleNamespace(id=1), message=SimpleNamespace(id=123), user=SimpleNamespace(id=101),
+                                      response=SimpleNamespace(defer=AsyncMock()), followup=SimpleNamespace(send=AsyncMock()))
+        await self.cog.inhouse_preferences(interaction)
+        view = interaction.followup.send.await_args.kwargs['view']
+        self.assertEqual((view.primary, view.secondary, view.allow_fill), ('top', 'mid', True))
+        self.assertEqual(view.submit.label, 'Save positions')
+        self.cog.queues.configure(1, q, False)
+        await self.cog.inhouse_preferences(interaction)
+        self.assertNotIn('view', interaction.followup.send.await_args.kwargs)
+
+    async def test_personal_queue_status_survives_ready_and_lobby(self):
+        await self.package.setup(self.bot)
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        self.cog.queues.set_message(1, q, 123)
+        interaction = SimpleNamespace(guild=SimpleNamespace(id=1), message=SimpleNamespace(id=123), user=SimpleNamespace(id=100),
+                                      followup=SimpleNamespace(send=AsyncMock()))
+        await self.cog.inhouse_my_status(interaction)
+        self.assertIn('No estás', interaction.followup.send.await_args.kwargs['content'])
+        for i, lane in enumerate(('top', 'jungle', 'mid', 'adc', 'support') * 2):
+            self.cog.queues.join(1, q, 100+i, lane, now=10+i)
+        await self.cog.inhouse_my_status(interaction)
+        self.assertIn('Estás en esta cola', interaction.followup.send.await_args.kwargs['content'])
+        reservation = self.cog.queues.reserve(1, q, now=30)
+        self.cog.queues.set_notice(1, reservation, 10, 555)
+        await self.cog.inhouse_my_status(interaction)
+        self.assertIn('/1/10/555', interaction.followup.send.await_args.kwargs['content'])
+        for player in self.cog.queues.get_reservation(1, reservation)['players']:
+            self.cog.queues.ready(1, reservation, player['user_id'], True, now=40)
+        self.cog.queues.set_lobby(1, reservation, 777)
+        await self.cog.inhouse_my_status(interaction)
+        self.assertIn('<#777>', interaction.followup.send.await_args.kwargs['content'])
+        interaction.guild.id = 2
+        await self.cog.inhouse_my_status(interaction)
+        self.assertIn('Queue not found', interaction.followup.send.await_args.kwargs['content'])
 
     async def test_quick_role_button_joins_and_rejects_closed_queue(self):
         await self.package.setup(self.bot)
@@ -220,17 +328,257 @@ class CogTests(unittest.IsolatedAsyncioTestCase):
         await self.cog.inhouse_quick_join(interaction, 'mid')
         self.assertEqual(self.cog.queues.get_queue(1, q)['entries'][0]['primary_lane'], 'top')
 
+    async def test_join_reports_saved_preferences_even_if_discord_refresh_fails(self):
+        await self.package.setup(self.bot)
+        import discord
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        self.cog._refresh_inhouse_queue = AsyncMock(side_effect=discord.HTTPException())
+        interaction = SimpleNamespace(guild=SimpleNamespace(id=1), user=SimpleNamespace(id=101),
+                                      followup=SimpleNamespace(send=AsyncMock()))
+        await self.cog.inhouse_join_interaction(interaction, q, 'top', 'mid', False)
+        text = interaction.followup.send.await_args.kwargs['content']
+        self.assertIn('TOP / MID', text)
+        self.assertIn('No se pudo actualizar', text)
+        self.assertEqual(self.cog.queues.get_queue(1, q)['entries'][0]['secondary_lane'], 'mid')
+
     async def test_manage_panel_opens_and_closes_queue(self):
         await self.package.setup(self.bot)
         q = self.cog.queues.create_queue(1, 'Queue', 10)
         self.cog._refresh_inhouse_queue = AsyncMock(return_value=True)
         self.cog._inhouse_try_reserve = AsyncMock()
-        interaction = SimpleNamespace(guild=SimpleNamespace(id=1), user=SimpleNamespace(id=99),
+        interaction = SimpleNamespace(guild=SimpleNamespace(id=1), user=SimpleNamespace(id=99, guild_permissions=SimpleNamespace(manage_guild=True)),
                                       followup=SimpleNamespace(send=AsyncMock()))
         await self.cog.inhouse_manage_action(interaction, q, 'queue', False)
         self.assertFalse(self.cog.queues.get_queue(1, q)['enabled'])
         await self.cog.inhouse_manage_action(interaction, q, 'queue', True)
         self.assertTrue(self.cog.queues.get_queue(1, q)['enabled'])
+
+    async def test_manage_command_home_and_specific_queue(self):
+        await self.package.setup(self.bot)
+        from inhouses_lol.inhouses import QueueAdminHomeView
+        for i in range(7):
+            self.cog.queues.create_queue(1, f'Queue {i}', 10+i)
+        self.cog._reply = AsyncMock()
+        ctx = SimpleNamespace(guild=SimpleNamespace(id=1), author=SimpleNamespace(id=99, guild_permissions=SimpleNamespace(manage_guild=True)))
+        await self.cog.inhouse_manage(ctx)
+        home = self.cog._reply.await_args.kwargs['view']
+        self.assertIsInstance(home, QueueAdminHomeView)
+        self.assertEqual(len(home.children[0].options), 5)
+        self.assertFalse(home.next.disabled)
+        _, second = await self.cog._inhouse_admin_home_page(1, 99, 1)
+        self.assertEqual(len(second.children[0].options), 2)
+        await self.cog.inhouse_manage(ctx, 1)
+        self.assertEqual(self.cog._reply.await_args.kwargs['view'].queue_id, 1)
+        await self.cog.inhouse_manage(ctx, 999)
+        self.assertIn('No existe una cola activa', self.cog._reply.await_args.args[1])
+        self.cog.queues.delete_queue(1, 1, 99)
+        await self.cog.inhouse_manage(ctx, 1)
+        self.assertIn('No existe una cola activa', self.cog._reply.await_args.args[1])
+
+    async def test_admin_home_select_and_permission_recheck(self):
+        await self.package.setup(self.bot)
+        from inhouses_lol.inhouses import QueueAdminSelect
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        _, view = await self.cog._inhouse_admin_home_page(1, 99)
+        self.cog.bot.is_admin = AsyncMock(return_value=False)
+        interaction = SimpleNamespace(guild=SimpleNamespace(id=1), user=SimpleNamespace(id=99, guild_permissions=SimpleNamespace(manage_guild=True)),
+                                      response=SimpleNamespace(defer=AsyncMock(), send_message=AsyncMock()), followup=SimpleNamespace(send=AsyncMock()))
+        self.assertTrue(await view.interaction_check(interaction))
+        select = view.children[0]
+        select.view, select.values = view, [str(q)]
+        await QueueAdminSelect.callback(select, interaction)
+        self.assertEqual(interaction.followup.send.await_args.kwargs['view'].queue_id, q)
+        interaction.user.guild_permissions.manage_guild = False
+        self.assertFalse(await view.interaction_check(interaction))
+        self.cog.queues.delete_queue(1, q, 99)
+        await QueueAdminSelect.callback(select, interaction)
+        self.assertIn('eliminada', interaction.followup.send.await_args.kwargs['content'])
+
+    async def test_queue_action_confirmation_and_stale_state(self):
+        await self.package.setup(self.bot)
+        from inhouses_lol.inhouse_ui import QueueActionConfirmView
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        self.cog.bot.is_admin = AsyncMock(return_value=False)
+        self.cog._refresh_inhouse_queue = AsyncMock(return_value=True)
+        interaction = SimpleNamespace(guild=SimpleNamespace(id=1), user=SimpleNamespace(id=99, guild_permissions=SimpleNamespace(manage_guild=True)),
+                                      response=SimpleNamespace(defer=AsyncMock(), send_message=AsyncMock(), edit_message=AsyncMock()), followup=SimpleNamespace(send=AsyncMock()))
+        confirm = QueueActionConfirmView(self.cog, 1, q, 99, 'queue', False, True)
+        self.assertTrue(await confirm.interaction_check(interaction))
+        await QueueActionConfirmView.confirm(confirm, interaction, None)
+        self.assertFalse(self.cog.queues.get_queue(1, q)['enabled'])
+        await QueueActionConfirmView.confirm(confirm, interaction, None)
+        self.assertIn('ya se ha utilizado', interaction.response.send_message.await_args.args[0])
+        stale = QueueActionConfirmView(self.cog, 1, q, 99, 'queue', False, True)
+        await QueueActionConfirmView.confirm(stale, interaction, None)
+        self.assertIn('configuración cambió', interaction.followup.send.await_args.kwargs['content'])
+        self.cog.queues.delete_queue(1, q, 99)
+        deleted = QueueActionConfirmView(self.cog, 1, q, 99, 'queue', True, False)
+        await QueueActionConfirmView.confirm(deleted, interaction, None)
+        self.assertIn('eliminada', interaction.followup.send.await_args.kwargs['content'])
+        interaction.user.guild_permissions.manage_guild = False
+        self.assertFalse(await deleted.interaction_check(interaction))
+
+    async def test_confirmation_time_custom_and_quick_require_final_confirmation(self):
+        await self.package.setup(self.bot)
+        from inhouses_lol.inhouse_ui import ReadyTimeView, ReadyTimeoutModal
+        self.cog.bot.is_admin = AsyncMock(return_value=False)
+        self.cog.inhouse_confirm_queue_action = AsyncMock()
+        interaction = SimpleNamespace(guild=SimpleNamespace(id=1), user=SimpleNamespace(id=99, guild_permissions=SimpleNamespace(manage_guild=True)),
+                                      response=SimpleNamespace(send_message=AsyncMock(), defer=AsyncMock()))
+        quick = ReadyTimeView(self.cog, 1, 5, 99, 120)
+        for seconds in (60, 90, 120, 180):
+            await quick.choose(interaction, seconds)
+            self.assertEqual(interaction.response.send_message.await_args.kwargs['view'].desired, seconds)
+        self.cog.inhouse_confirm_queue_action.assert_not_awaited()
+        modal = ReadyTimeoutModal(self.cog, 1, 5, 99, 120)
+        modal.seconds.value = '1801'
+        await modal.on_submit(interaction)
+        self.assertIn('entre 30 y 1800', interaction.response.send_message.await_args.args[0])
+        modal.seconds.value = '150'
+        await modal.on_submit(interaction)
+        self.assertEqual(interaction.response.send_message.await_args.kwargs['view'].desired, 150)
+
+    async def test_setup_preview_saves_selected_features_before_publishing(self):
+        await self.package.setup(self.bot)
+        from inhouses_lol.inhouse_ui import SetupConfirmView
+        preview = SetupConfirmView(self.cog, 1, 10, 99, 'Queue', 90, False)
+        interaction = SimpleNamespace(guild_id=1, guild=SimpleNamespace(id=1),
+                                      user=SimpleNamespace(id=99, guild_permissions=SimpleNamespace(manage_guild=True)),
+                                      response=SimpleNamespace(edit_message=AsyncMock(), send_message=AsyncMock(), defer=AsyncMock()))
+        self.assertTrue(await preview.interaction_check(interaction))
+        await SetupConfirmView.toggle_duo(preview, interaction, None)
+        await SetupConfirmView.toggle_fill(preview, interaction, None)
+        self.assertIn('Dúos: Desactivado', preview.summary())
+        self.assertIn('Fill: Desactivado', preview.summary())
+        message = SimpleNamespace(id=123)
+        channel = SimpleNamespace(id=10, send=AsyncMock(return_value=message))
+        q = await self.cog._inhouse_create_queue(interaction.guild, channel, 'Queue', 90, False, 99, preview.allow_duo, preview.allow_fill, preview.allow_secondary)
+        queue = self.cog.queues.get_queue(1, q)
+        self.assertEqual((queue['ready_seconds'], queue['allow_duo'], queue['allow_fill'], queue['allow_secondary']), (90, 0, 0, 1))
+        self.assertTrue(channel.send.await_args.kwargs['view'].duo.disabled)
+
+    async def test_semantic_queue_commands_and_persistence(self):
+        await self.package.setup(self.bot)
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        self.cog._refresh_inhouse_queue = AsyncMock(return_value=True)
+        self.cog._inhouse_try_reserve = AsyncMock()
+        self.cog._reply = AsyncMock()
+        ctx = SimpleNamespace(guild=SimpleNamespace(id=1), author=SimpleNamespace(id=99, guild_permissions=SimpleNamespace(manage_guild=True)))
+        await self.cog.inhouse_close(ctx, q)
+        self.assertIn('cerrado', self.cog._reply.await_args.args[1])
+        self.cog.queues.initialize()
+        self.assertFalse(self.cog.queues.get_queue(1, q)['enabled'])
+        await self.cog.inhouse_open(ctx, q)
+        self.assertTrue(self.cog.queues.get_queue(1, q)['enabled'])
+        await self.cog.inhouse_configure(ctx, q)
+        self.assertEqual(self.cog._reply.await_args.kwargs['view'].queue_id, q)
+        self.cog.bot.is_admin = AsyncMock(return_value=False)
+        ctx.author.guild_permissions.manage_guild = False
+        await self.cog.inhouse_close(ctx, q)
+        self.assertTrue(self.cog.queues.get_queue(1, q)['enabled'])
+
+    async def test_queue_panel_state_button_requests_confirmation(self):
+        await self.package.setup(self.bot)
+        from inhouses_lol.inhouse_ui import QueueManageView, QueueActionConfirmView
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        _, view = await self.cog._inhouse_build_manage_panel(1, q, 99)
+        self.assertEqual(view.toggle_queue.label, 'Cerrar cola')
+        interaction = SimpleNamespace(guild=SimpleNamespace(id=1), user=SimpleNamespace(id=99, guild_permissions=SimpleNamespace(manage_guild=True)),
+                                      response=SimpleNamespace(send_message=AsyncMock(), edit_message=AsyncMock()))
+        await QueueManageView.toggle_queue(view, interaction, None)
+        self.assertTrue(self.cog.queues.get_queue(1, q)['enabled'])
+        self.assertIn('confirmaciones pendientes', interaction.response.send_message.await_args.args[0])
+        confirmation = interaction.response.send_message.await_args.kwargs['view']
+        await QueueActionConfirmView.cancel(confirmation, interaction, None)
+        self.assertTrue(self.cog.queues.get_queue(1, q)['enabled'])
+        self.cog.queues.configure(1, q, False)
+        _, view = await self.cog._inhouse_build_manage_panel(1, q, 99)
+        self.assertEqual(view.toggle_queue.label, 'Abrir cola')
+        await QueueManageView.toggle_queue(view, interaction, None)
+        self.assertIn('120 segundos', interaction.response.send_message.await_args.args[0])
+
+    async def test_confirmed_time_persists_and_old_confirmation_is_rejected(self):
+        await self.package.setup(self.bot)
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        self.cog._refresh_inhouse_queue = AsyncMock(return_value=True)
+        interaction = SimpleNamespace(guild=SimpleNamespace(id=1), user=SimpleNamespace(id=99, guild_permissions=SimpleNamespace(manage_guild=True)),
+                                      followup=SimpleNamespace(send=AsyncMock()))
+        await self.cog.inhouse_confirm_queue_action(interaction, q, 'timeout', 180, 120)
+        self.cog.queues.initialize()
+        self.assertEqual(self.cog.queues.get_queue(1, q)['ready_seconds'], 180)
+        self.assertTrue(self.cog.queues.get_queue(1, q)['enabled'])
+        await self.cog.inhouse_confirm_queue_action(interaction, q, 'timeout', 90, 120)
+        self.assertEqual(self.cog.queues.get_queue(1, q)['ready_seconds'], 180)
+        self.assertIn('configuración cambió', interaction.followup.send.await_args.kwargs['content'])
+
+    async def test_old_confirmation_rejected_even_if_state_was_changed_back(self):
+        await self.package.setup(self.bot)
+        from inhouses_lol.inhouse_ui import QueueManageView, QueueActionConfirmView
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        _, view = await self.cog._inhouse_build_manage_panel(1, q, 99)
+        interaction = SimpleNamespace(guild=SimpleNamespace(id=1), user=SimpleNamespace(id=99, guild_permissions=SimpleNamespace(manage_guild=True)),
+                                      response=SimpleNamespace(send_message=AsyncMock(), defer=AsyncMock()), followup=SimpleNamespace(send=AsyncMock()))
+        await QueueManageView.toggle_queue(view, interaction, None)
+        confirmation = interaction.response.send_message.await_args.kwargs['view']
+        self.cog.queues.configure(1, q, False)
+        self.cog.queues.configure(1, q, True)
+        await QueueActionConfirmView.confirm(confirmation, interaction, None)
+        self.assertTrue(self.cog.queues.get_queue(1, q)['enabled'])
+        self.assertIn('configuración cambió', interaction.followup.send.await_args.kwargs['content'])
+
+    async def test_all_queue_settings_reject_stale_revisions_atomically(self):
+        await self.package.setup(self.bot)
+        setters = (
+            lambda q, r: self.cog.queues.set_suspended(1, q, True, 99, r),
+            lambda q, r: self.cog.queues.set_test_mode(1, q, True, 99, r),
+            lambda q, r: self.cog.queues.set_queue_feature(1, q, 'duo', False, 99, r),
+            lambda q, r: self.cog.queues.set_mmr_limits(1, q, 900, 1100, 99, r),
+            lambda q, r: self.cog.queues.set_schedule(1, q, 1, 600, 720, 'UTC', 99, r),
+            lambda q, r: self.cog.queues.set_required_role(1, q, 'mid', 123, 99, r),
+            lambda q, r: self.cog.queues.set_lobby_info(1, q, 'Original', 99, r),
+            lambda q, r: self.cog.ratings.set_queue_scope(1, q, True, 99, r),
+        )
+        for index, setter in enumerate(setters):
+            q = self.cog.queues.create_queue(1, f'Queue {index}', 10)
+            revision = self.cog.queues.get_queue(1, q)['config_revision']
+            self.cog.queues.set_lobby_info(1, q, 'Nuevo', 99)
+            with self.assertRaisesRegex(Exception, 'Queue settings changed'):
+                setter(q, revision)
+            self.assertEqual(self.cog.queues.get_queue(1, q)['lobby_info'], 'Nuevo')
+            current = self.cog.queues.get_queue(1, q)['config_revision']
+            setter(q, current)
+            self.assertGreater(self.cog.queues.get_queue(1, q)['config_revision'], current)
+
+    async def test_manage_action_rechecks_revoked_permissions(self):
+        await self.package.setup(self.bot)
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        self.cog.bot.is_admin = AsyncMock(return_value=False)
+        interaction = SimpleNamespace(guild=SimpleNamespace(id=1), user=SimpleNamespace(id=99, guild_permissions=SimpleNamespace(manage_guild=False)),
+                                      followup=SimpleNamespace(send=AsyncMock()))
+        await self.cog.inhouse_manage_action(interaction, q, 'duo', False, 0)
+        self.assertTrue(self.cog.queues.get_queue(1, q)['allow_duo'])
+        self.assertIn('permisos', interaction.followup.send.await_args.kwargs['content'])
+
+    async def test_concurrent_settings_from_same_panel_allow_only_one_write(self):
+        import threading
+        await self.package.setup(self.bot)
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        revision = self.cog.queues.get_queue(1, q)['config_revision']
+        barrier = threading.Barrier(2)
+        def update(kind):
+            barrier.wait(timeout=5)
+            try:
+                if kind == 'lobby':
+                    self.cog.queues.set_lobby_info(1, q, 'Instrucciones', 99, revision)
+                else:
+                    self.cog.queues.set_mmr_limits(1, q, 900, 1100, 100, revision)
+                return 'saved'
+            except Exception as exc:
+                return str(exc)
+        results = await asyncio.gather(asyncio.to_thread(update, 'lobby'), asyncio.to_thread(update, 'mmr'))
+        self.assertEqual(results.count('saved'), 1)
+        self.assertEqual(sum('Queue settings changed' in result for result in results), 1)
+        self.assertEqual(self.cog.queues.get_queue(1, q)['config_revision'], revision + 1)
 
     async def test_manage_panel_displays_live_configuration_privately(self):
         await self.package.setup(self.bot)
@@ -248,7 +596,7 @@ class CogTests(unittest.IsolatedAsyncioTestCase):
         await self.package.setup(self.bot)
         q = self.cog.queues.create_queue(1, 'Queue', 10)
         self.cog._refresh_inhouse_queue = AsyncMock(return_value=True)
-        interaction = SimpleNamespace(guild=SimpleNamespace(id=1), user=SimpleNamespace(id=99),
+        interaction = SimpleNamespace(guild=SimpleNamespace(id=1), user=SimpleNamespace(id=99, guild_permissions=SimpleNamespace(manage_guild=True)),
                                       followup=SimpleNamespace(send=AsyncMock()))
         await self.cog.inhouse_manage_action(interaction, q, 'test', True)
         await self.cog.inhouse_manage_action(interaction, q, 'timeout', 90)
@@ -647,7 +995,7 @@ class CogTests(unittest.IsolatedAsyncioTestCase):
         self.cog.inhouse_manage_action.assert_not_awaited()
         interaction.user.guild_permissions.manage_guild = True
         await modal.on_submit(interaction)
-        self.cog.inhouse_manage_action.assert_awaited_once_with(interaction, 5, 'lobby_info', 'Cread la partida privada')
+        self.cog.inhouse_manage_action.assert_awaited_once_with(interaction, 5, 'lobby_info', 'Cread la partida privada', None)
 
     async def test_queue_role_picker_paginates_and_requires_admin(self):
         await self.package.setup(self.bot)
@@ -671,9 +1019,9 @@ class CogTests(unittest.IsolatedAsyncioTestCase):
         view.scope = 'mid'
         self.cog.inhouse_manage_action = AsyncMock()
         await QueueRoleSelect.callback(view.role_select, interaction)
-        self.cog.inhouse_manage_action.assert_awaited_once_with(interaction, 5, 'role', ('mid', 125))
+        self.cog.inhouse_manage_action.assert_awaited_once_with(interaction, 5, 'role', ('mid', 125), None)
         await QueueRoleView.role_clear(view, interaction, None)
-        self.cog.inhouse_manage_action.assert_awaited_with(interaction, 5, 'role', ('mid', None))
+        self.cog.inhouse_manage_action.assert_awaited_with(interaction, 5, 'role', ('mid', None), None)
         self.cog.bot.is_admin = AsyncMock(return_value=False)
         interaction.user.guild_permissions.manage_guild = False
         self.assertFalse(await view.interaction_check(interaction))
@@ -903,6 +1251,43 @@ class CogTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.cog.queues.list_queues(1), [])
         message.edit.assert_awaited_once()
 
+    async def test_restore_reuses_existing_panel_and_serializes_retries(self):
+        await self.package.setup(self.bot)
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        self.cog.queues.set_message(1, q, 123)
+        message = SimpleNamespace(id=123, edit=AsyncMock())
+        channel = SimpleNamespace(fetch_message=AsyncMock(return_value=message), send=AsyncMock())
+        guild = SimpleNamespace(id=1, get_channel=lambda _: channel)
+        result = await asyncio.gather(self.cog._inhouse_restore_queue(guild, q), self.cog._inhouse_restore_queue(guild, q))
+        self.assertEqual(result, [123, 123])
+        self.assertEqual(message.edit.await_count, 2)
+        channel.send.assert_not_awaited()
+        self.assertEqual(self.cog.queues.get_queue(1, q)['message_id'], 123)
+
+    async def test_restore_recreates_only_missing_panel_and_preserves_state_on_failure(self):
+        await self.package.setup(self.bot)
+        import discord
+        from inhouses_lol.queue_store import QueueError
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        self.cog.queues.set_message(1, q, 123)
+        replacement = SimpleNamespace(id=456, edit=AsyncMock())
+        channel = SimpleNamespace(fetch_message=AsyncMock(side_effect=discord.NotFound()), send=AsyncMock(return_value=replacement))
+        guild = SimpleNamespace(id=1, get_channel=lambda _: channel)
+        self.assertEqual(await self.cog._inhouse_restore_queue(guild, q), 456)
+        self.assertEqual(self.cog.queues.get_queue(1, q)['message_id'], 456)
+        channel.fetch_message.side_effect = discord.HTTPException()
+        channel.send.reset_mock()
+        with self.assertRaises(discord.HTTPException):
+            await self.cog._inhouse_restore_queue(guild, q)
+        channel.send.assert_not_awaited()
+        self.assertEqual(self.cog.queues.get_queue(1, q)['message_id'], 456)
+        channel.fetch_message.side_effect = discord.NotFound()
+        with patch.object(self.cog.queues, 'restore_message', side_effect=QueueError('Queue changed during recovery; retry')):
+            with self.assertRaises(QueueError):
+                await self.cog._inhouse_restore_queue(guild, q)
+        replacement.edit.assert_awaited_once_with(view=None)
+        self.assertEqual(self.cog.queues.get_queue(1, q)['message_id'], 456)
+
     async def test_delete_panel_success_and_edit_fallback(self):
         await self.package.setup(self.bot)
         import discord
@@ -937,6 +1322,9 @@ class CogTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn('OpenQueue', description)
             self.assertIn('ClosedQueue', description)
             self.assertNotIn('DeletedQueue', description)
+            self.assertIn('Jugadores: 0/10', description)
+            self.assertIn('MMR: Global', description)
+            self.assertIn('Tiempo para confirmar una partida: 120 segundos', description)
 
     async def test_delete_cancels_ready_and_releases_players(self):
         import sqlite3
@@ -1114,7 +1502,7 @@ class CogTests(unittest.IsolatedAsyncioTestCase):
             db.execute('ALTER TABLE inhouse_reservations DROP COLUMN lobby_info')
             db.execute('DROP TABLE inhouse_queue_roles')
             db.execute('DROP TABLE inhouse_queue_schedule')
-            for name in ('min_mmr', 'max_mmr', 'allow_duo', 'allow_fill', 'allow_secondary', 'lobby_info'):
+            for name in ('min_mmr', 'max_mmr', 'allow_duo', 'allow_fill', 'allow_secondary', 'lobby_info', 'suspended', 'config_revision'):
                 db.execute(f'ALTER TABLE inhouse_queues DROP COLUMN {name}')
             db.execute('ALTER TABLE inhouse_queues DROP COLUMN deleted')
             db.execute('UPDATE inhouse_schema SET version=4')

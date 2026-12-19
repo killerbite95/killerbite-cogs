@@ -12,11 +12,35 @@ La administración utiliza comandos de prefijo: `[p]inhouseset setup Nombre`
 crea una cola en el canal actual y `[p]help inhouseset` muestra los comandos
 de configuración, moderación y recuperación disponibles.
 
+`[p]inhouseset manage` abre el panel general y `[p]inhouseset manage ID` abre
+una cola concreta. También puedes usar `[p]inhouseset configure ID`,
+`[p]inhouseset open ID` y `[p]inhouseset close ID`. El cierre cancela las
+confirmaciones pendientes, pero conserva las partidas iniciadas. Las acciones
+del panel de apertura y cierre solicitan confirmación; si otro administrador
+ya cambió el estado, debes actualizar el panel.
+Los paneles administrativos son temporales: después de caducar o reiniciar el
+cog, vuelve a abrirlos con `manage`. La configuración y los paneles públicos
+persisten; la restauración de Discord debe comprobarse en una instancia real.
+
+El **tiempo para confirmar una partida** es el plazo que tienen los jugadores
+para aceptar tras formarse una partida. No determina cuánto permanece abierta
+la cola. El panel ofrece valores rápidos y un valor personalizado de 30 a
+1800 segundos, que requiere confirmación antes de guardarse.
+
 `[p]inhouseset wizard` abre un asistente para crear una cola. El botón
 **Administrar** del panel de cola permite configurar su apertura, clasificación,
 modo de prueba, confirmación, dúos, Fill, multirrol, límites de MMR y horario.
 También permite retirar a una persona que espera o tiene una confirmación
 pendiente; las partidas ya iniciadas conservan su alineación.
+
+En el resumen del asistente puedes activar o desactivar dúos, Fill y posición
+secundaria antes de crear la cola. Las reglas de MMR y el horario se configuran
+después desde el panel de administración.
+
+El botón **Suspender cola** pausa nuevas inscripciones, invitaciones y
+emparejamientos, sin expulsar a quienes esperan. Una confirmación ya iniciada
+puede terminar. Al reanudar, el emparejamiento vuelve a intentarse si la cola
+está abierta y dentro de horario. Cerrar y suspender son ajustes separados.
 
 **Información del lobby** permite guardar por cola un recordatorio de hasta
 400 caracteres. Cada reserva conserva las instrucciones vigentes al formarse;

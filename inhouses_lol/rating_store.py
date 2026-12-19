@@ -107,13 +107,17 @@ class RatingStore:
                 db.execute("INSERT INTO moderation_actions(guild_id,actor_id,action,reason,created_at) VALUES(?,?,'rating_config',?,CAST(strftime('%s','now') AS INTEGER))", (guild_id, actor_id, json.dumps({"scope": scope_id, "rule_id": rule_id})))
             return rule_id
 
-    def set_queue_scope(self, guild_id, queue_id, independent, actor_id=None):
+    def set_queue_scope(self, guild_id, queue_id, independent, actor_id=None, expected_revision=None):
         with self.transaction() as db:
-            if not db.execute("SELECT 1 FROM inhouse_queues WHERE guild_id=? AND id=? AND deleted=0", (guild_id, queue_id)).fetchone():
+            queue = db.execute("SELECT config_revision FROM inhouse_queues WHERE guild_id=? AND id=? AND deleted=0", (guild_id, queue_id)).fetchone()
+            if not queue:
                 raise ValueError("Queue not found")
+            if expected_revision is not None and queue[0] != expected_revision:
+                raise ValueError("Queue settings changed; refresh the panel")
             scope = queue_id if independent else 0
             self._rules(db, guild_id, scope)
             db.execute("INSERT INTO rating_queue_config VALUES(?,?,?) ON CONFLICT(guild_id,queue_id) DO UPDATE SET scope_id=excluded.scope_id", (guild_id, queue_id, scope))
+            db.execute("UPDATE inhouse_queues SET config_revision=config_revision+1 WHERE guild_id=? AND id=?", (guild_id, queue_id))
             if actor_id is not None:
                 db.execute("INSERT INTO moderation_actions(guild_id,actor_id,action,reason,created_at) VALUES(?,?,'rating_scope',?,CAST(strftime('%s','now') AS INTEGER))", (guild_id, actor_id, json.dumps({"queue_id": queue_id, "scope": scope})))
 

@@ -47,6 +47,30 @@ msgstr "Tu MMR no cumple los requisitos de esta cola"
 msgid "Queue is outside its scheduled hours"
 msgstr "La cola está fuera de su horario"
 
+msgid "Any position"
+msgstr "Cualquier posición"
+
+msgid "Any position: off"
+msgstr "Cualquier posición: no"
+
+msgid "Any position: on"
+msgstr "Cualquier posición: sí"
+
+msgid "Save positions"
+msgstr "Guardar posiciones"
+
+msgid "Queue closed"
+msgstr "Cola cerrada"
+
+msgid "Queue suspended"
+msgstr "Cola suspendida"
+
+msgid "Queue is suspended"
+msgstr "La cola está suspendida"
+
+msgid "Outside scheduled hours"
+msgstr "Fuera de horario"
+
 msgid "Discord roles are unavailable for this player"
 msgstr "No se pueden comprobar tus roles de Discord en este momento"
 

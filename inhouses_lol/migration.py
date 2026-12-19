@@ -103,7 +103,7 @@ def migrate(source_path, destination_path, now=None, global_import_key=None):
                 old_columns = [row[1] for row in db.execute(f"PRAGMA old.table_info({table})")]
                 columns = [row[1] for row in db.execute(f"PRAGMA main.table_info({table})")]
                 if table in ("inhouse_queues", "inhouse_reservations"):
-                    optional = {"deleted", "allow_duo", "allow_fill", "allow_secondary", "min_mmr", "max_mmr", "lobby_info"}
+                    optional = {"deleted", "allow_duo", "allow_fill", "allow_secondary", "min_mmr", "max_mmr", "lobby_info", "suspended", "config_revision"}
                     columns = [column for column in columns if column not in optional or column in old_columns]
                 excluded = {"arencup_config": {"scrims_enabled"}, "nan_config": {"scrims"}}.get(table, set())
                 if not columns or columns != [c for c in old_columns if c not in excluded or c in columns]:

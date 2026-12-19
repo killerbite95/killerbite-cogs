@@ -155,7 +155,7 @@ class QueueStore:
             db.execute("CREATE TABLE IF NOT EXISTS inhouse_schema(version INTEGER NOT NULL)")
             row = db.execute("SELECT version FROM inhouse_schema").fetchone()
             version = row[0] if row else 0
-            if version > 10:
+            if version > 12:
                 raise QueueError("Queue schema is newer than this cog")
             if not version:
                 for sql in (
@@ -209,6 +209,14 @@ class QueueStore:
                 db.execute("ALTER TABLE inhouse_queues ADD COLUMN lobby_info TEXT NOT NULL DEFAULT ''")
                 db.execute("ALTER TABLE inhouse_reservations ADD COLUMN lobby_info TEXT NOT NULL DEFAULT ''")
                 db.execute("UPDATE inhouse_schema SET version=10")
+                version = 10
+            if version == 10:
+                db.execute("ALTER TABLE inhouse_queues ADD COLUMN suspended INTEGER NOT NULL DEFAULT 0 CHECK(suspended IN (0,1))")
+                db.execute("UPDATE inhouse_schema SET version=11")
+                version = 11
+            if version == 11:
+                db.execute("ALTER TABLE inhouse_queues ADD COLUMN config_revision INTEGER NOT NULL DEFAULT 0")
+                db.execute("UPDATE inhouse_schema SET version=12")
 
     @staticmethod
     def _queue(db, guild_id, queue_id):
@@ -217,16 +225,27 @@ class QueueStore:
             raise QueueError("Queue not found")
         return row
 
+    @classmethod
+    def _configuration_queue(cls, db, guild_id, queue_id, expected_revision):
+        queue = cls._queue(db, guild_id, queue_id)
+        if expected_revision is not None and queue['config_revision'] != expected_revision:
+            raise QueueError("Queue settings changed; refresh the panel")
+        return queue
+
+    @staticmethod
+    def _bump_configuration(db, guild_id, queue_id):
+        db.execute("UPDATE inhouse_queues SET config_revision=config_revision+1 WHERE guild_id=? AND id=?", (guild_id, queue_id))
+
     @staticmethod
     def _release_finished(db, guild_id):
         db.execute("DELETE FROM inhouse_active_players WHERE guild_id=? AND reservation_id IN (SELECT r.id FROM inhouse_reservations r JOIN match_games g ON g.id=r.match_id AND g.guild_id=r.guild_id WHERE r.guild_id=? AND g.status IN ('finished','void'))", (guild_id, guild_id))
 
-    def create_queue(self, guild_id, name, channel_id, ready_seconds=120, test_mode=False, actor_id=None):
+    def create_queue(self, guild_id, name, channel_id, ready_seconds=120, test_mode=False, actor_id=None, allow_duo=True, allow_fill=True, allow_secondary=True):
         name = name.strip()
-        if not name or len(name) > 80 or not 30 <= int(ready_seconds) <= 1800:
+        if not name or len(name) > 80 or not 30 <= int(ready_seconds) <= 1800 or any(not isinstance(value, bool) for value in (allow_duo, allow_fill, allow_secondary)):
             raise QueueError("Invalid queue settings")
         with self.transaction() as db:
-            queue_id = db.execute("INSERT INTO inhouse_queues(guild_id,name,channel_id,ready_seconds,test_mode) VALUES(?,?,?,?,?)", (guild_id, name, channel_id, ready_seconds, int(test_mode))).lastrowid
+            queue_id = db.execute("INSERT INTO inhouse_queues(guild_id,name,channel_id,ready_seconds,test_mode,allow_duo,allow_fill,allow_secondary) VALUES(?,?,?,?,?,?,?,?)", (guild_id, name, channel_id, ready_seconds, int(test_mode), int(allow_duo), int(allow_fill), int(allow_secondary))).lastrowid
             if actor_id is not None:
                 db.execute("INSERT INTO moderation_actions(guild_id,actor_id,action,reason,created_at) VALUES(?,?,'queue_create',?,?)", (guild_id, actor_id, str(queue_id), int(time.time())))
             return queue_id
@@ -235,6 +254,12 @@ class QueueStore:
         with self.transaction() as db:
             self._queue(db, guild_id, queue_id)
             db.execute("UPDATE inhouse_queues SET message_id=? WHERE guild_id=? AND id=?", (message_id, guild_id, queue_id))
+
+    def restore_message(self, guild_id, queue_id, expected_channel_id, expected_message_id, message_id):
+        with self.transaction() as db:
+            changed = db.execute("UPDATE inhouse_queues SET message_id=? WHERE guild_id=? AND id=? AND deleted=0 AND channel_id=? AND message_id IS ?", (message_id, guild_id, queue_id, expected_channel_id, expected_message_id))
+            if not changed.rowcount:
+                raise QueueError("Queue changed during recovery; retry")
 
     def move_message(self, guild_id, queue_id, old_channel_id, old_message_id, channel_id, message_id, actor_id):
         with self.transaction() as db:
@@ -247,6 +272,7 @@ class QueueStore:
         with self.transaction() as db:
             queue = dict(self._queue(db, guild_id, queue_id))
             queue["entries"] = [dict(row) for row in db.execute("SELECT * FROM inhouse_entries WHERE guild_id=? AND queue_id=? ORDER BY joined_at,user_id", (guild_id, queue_id))]
+            queue['ready_count'] = db.execute("SELECT COUNT(*) FROM inhouse_reservations WHERE guild_id=? AND queue_id=? AND status='ready'", (guild_id, queue_id)).fetchone()[0]
             schedule = db.execute("SELECT * FROM inhouse_queue_schedule WHERE guild_id=? AND queue_id=?", (guild_id, queue_id)).fetchone()
             queue["schedule"] = dict(schedule) if schedule else None
             queue["schedule_open"] = schedule_open(queue["schedule"], time.time())
@@ -260,7 +286,7 @@ class QueueStore:
 
     def list_queues(self, guild_id):
         with self.transaction() as db:
-            rows = db.execute("SELECT * FROM inhouse_queues WHERE guild_id=? AND deleted=0 ORDER BY id", (guild_id,)).fetchall()
+            rows = db.execute("SELECT q.*,(SELECT COUNT(*) FROM inhouse_entries e WHERE e.guild_id=q.guild_id AND e.queue_id=q.id) AS waiting_count FROM inhouse_queues q WHERE q.guild_id=? AND q.deleted=0 ORDER BY q.id", (guild_id,)).fetchall()
             now = time.time()
             return [{**dict(row), "schedule_open": self._schedule_open(db, guild_id, row["id"], now)} for row in rows]
 
@@ -268,7 +294,7 @@ class QueueStore:
         with self.transaction() as db:
             rows = db.execute(
                 "SELECT q.guild_id,q.id FROM inhouse_queues q JOIN inhouse_entries e "
-                "ON e.guild_id=q.guild_id AND e.queue_id=q.id WHERE q.enabled=1 AND q.deleted=0 "
+                "ON e.guild_id=q.guild_id AND e.queue_id=q.id WHERE q.enabled=1 AND q.suspended=0 AND q.deleted=0 "
                 "GROUP BY q.guild_id,q.id HAVING COUNT(*)>=10").fetchall()
             now = time.time()
             return [dict(row) for row in rows if self._schedule_open(db, row["guild_id"], row["id"], now)]
@@ -284,25 +310,26 @@ class QueueStore:
             rows = db.execute("SELECT s.* FROM inhouse_queue_schedule s JOIN inhouse_queues q ON q.guild_id=s.guild_id AND q.id=s.queue_id WHERE s.guild_id=? AND q.deleted=0", (guild_id,)).fetchall()
             return {row["queue_id"]: schedule_open(dict(row), now) for row in rows}
 
-    def set_schedule(self, guild_id, queue_id, weekdays, start_minute, end_minute, timezone, actor_id):
+    def set_schedule(self, guild_id, queue_id, weekdays, start_minute, end_minute, timezone, actor_id, expected_revision=None):
         if weekdays is not None:
             try:
                 validate_schedule(weekdays, start_minute, end_minute, timezone)
             except ValueError as exc:
                 raise QueueError(str(exc)) from None
         with self.transaction() as db:
-            self._queue(db, guild_id, queue_id)
+            self._configuration_queue(db, guild_id, queue_id, expected_revision)
             if weekdays is None:
                 db.execute("DELETE FROM inhouse_queue_schedule WHERE guild_id=? AND queue_id=?", (guild_id, queue_id))
             else:
                 db.execute("INSERT INTO inhouse_queue_schedule VALUES(?,?,?,?,?,?) ON CONFLICT(guild_id,queue_id) DO UPDATE SET weekdays=excluded.weekdays,start_minute=excluded.start_minute,end_minute=excluded.end_minute,timezone=excluded.timezone", (guild_id, queue_id, weekdays, start_minute, end_minute, timezone))
+            self._bump_configuration(db, guild_id, queue_id)
             db.execute("INSERT INTO moderation_actions(guild_id,actor_id,action,reason,created_at) VALUES(?,?,'queue_schedule',?,?)", (guild_id, actor_id, json.dumps({"queue_id": queue_id, "weekdays": weekdays, "start": start_minute, "end": end_minute, "timezone": timezone}), int(time.time())))
 
     def player_reservations(self, guild_id, user_id):
         """Find recoverable ready checks and matches without relying on Discord messages."""
         with self.transaction() as db:
             return [dict(row) for row in db.execute(
-                "SELECT r.id,r.status,r.match_id,r.lobby_thread_id FROM inhouse_reservations r "
+                "SELECT r.id,r.queue_id,r.status,r.match_id,r.lobby_thread_id,r.notice_channel_id,r.notice_message_id FROM inhouse_reservations r "
                 "JOIN inhouse_reservation_players p ON p.reservation_id=r.id AND p.guild_id=r.guild_id "
                 "LEFT JOIN match_games g ON g.id=r.match_id AND g.guild_id=r.guild_id "
                 "WHERE r.guild_id=? AND p.user_id=? AND (r.status='ready' OR "
@@ -315,9 +342,15 @@ class QueueStore:
                 raise QueueError("Specify a queue ID when this channel has zero or multiple queues")
             return rows[0][0]
 
-    def configure(self, guild_id, queue_id, enabled=None, ready_seconds=None, cancel_pending=True, actor_id=None):
+    def configure(self, guild_id, queue_id, enabled=None, ready_seconds=None, cancel_pending=True, actor_id=None, expected_enabled=None, expected_ready_seconds=None, expected_config_revision=None):
         with self.transaction() as db:
-            self._queue(db, guild_id, queue_id)
+            queue = self._queue(db, guild_id, queue_id)
+            if expected_enabled is not None and bool(queue['enabled']) != expected_enabled:
+                raise QueueError("Queue settings changed; refresh the panel")
+            if expected_ready_seconds is not None and queue['ready_seconds'] != expected_ready_seconds:
+                raise QueueError("Queue settings changed; refresh the panel")
+            if expected_config_revision is not None and queue['config_revision'] != expected_config_revision:
+                raise QueueError("Queue settings changed; refresh the panel")
             cancelled = []
             if ready_seconds is not None:
                 if not 30 <= int(ready_seconds) <= 1800:
@@ -329,6 +362,8 @@ class QueueStore:
                     cancelled = [dict(row) for row in db.execute("SELECT * FROM inhouse_reservations WHERE guild_id=? AND queue_id=? AND status='ready'", (guild_id, queue_id))]
                     for reservation in cancelled:
                         self._cancel_reservation(db, reservation)
+            if enabled is not None or ready_seconds is not None:
+                db.execute("UPDATE inhouse_queues SET config_revision=config_revision+1 WHERE guild_id=? AND id=?", (guild_id, queue_id))
             if actor_id is not None:
                 db.execute("INSERT INTO moderation_actions(guild_id,actor_id,action,reason,created_at) VALUES(?,?,'queue_config',?,?)", (guild_id, actor_id, json.dumps({"queue_id": queue_id, "enabled": enabled, "ready_seconds": ready_seconds, "cancel_pending": cancel_pending}), int(time.time())))
             return cancelled
@@ -350,24 +385,25 @@ class QueueStore:
             db.execute("INSERT INTO moderation_actions(guild_id,actor_id,action,reason,created_at) VALUES(?,?,'queue_delete',?,?)", (guild_id, actor_id, str(queue_id), int(time.time())))
             return {"queue": queue, "ready": ready, "invites": invites}
 
-    def set_test_mode(self, guild_id, queue_id, enabled, actor_id):
+    def set_test_mode(self, guild_id, queue_id, enabled, actor_id, expected_revision=None):
         """Change test mode only when no ready check can start under stale rules."""
         with self.transaction() as db:
-            queue = self._queue(db, guild_id, queue_id)
+            queue = self._configuration_queue(db, guild_id, queue_id, expected_revision)
             if bool(queue["test_mode"]) == bool(enabled):
                 return
             if db.execute("SELECT 1 FROM inhouse_reservations WHERE guild_id=? AND queue_id=? AND status='ready' LIMIT 1", (guild_id, queue_id)).fetchone():
                 raise QueueError("Cannot change test mode during a ready check")
             db.execute("UPDATE inhouse_queues SET test_mode=? WHERE guild_id=? AND id=?", (int(bool(enabled)), guild_id, queue_id))
+            self._bump_configuration(db, guild_id, queue_id)
             db.execute("INSERT INTO moderation_actions(guild_id,actor_id,action,reason,created_at) VALUES(?,?,'queue_test_mode',?,?)", (guild_id, actor_id, json.dumps({"queue_id": queue_id, "enabled": bool(enabled)}), int(time.time())))
 
-    def set_queue_feature(self, guild_id, queue_id, feature, enabled, actor_id):
+    def set_queue_feature(self, guild_id, queue_id, feature, enabled, actor_id, expected_revision=None):
         columns = {"duo": "allow_duo", "fill": "allow_fill", "secondary": "allow_secondary"}
         column = columns.get(feature)
         if column is None or not isinstance(enabled, bool):
             raise QueueError("Invalid queue setting")
         with self.transaction() as db:
-            queue = self._queue(db, guild_id, queue_id)
+            queue = self._configuration_queue(db, guild_id, queue_id, expected_revision)
             if bool(queue[column]) == enabled:
                 return []
             if not enabled and db.execute("SELECT 1 FROM inhouse_reservations WHERE guild_id=? AND queue_id=? AND status='ready' LIMIT 1", (guild_id, queue_id)).fetchone():
@@ -384,39 +420,51 @@ class QueueStore:
                 expired = [dict(row) for row in db.execute("SELECT * FROM inhouse_duo_invites WHERE guild_id=? AND queue_id=? AND status='pending'", (guild_id, queue_id))]
                 db.execute("UPDATE inhouse_duo_invites SET status='expired' WHERE guild_id=? AND queue_id=? AND status='pending'", (guild_id, queue_id))
             db.execute(f"UPDATE inhouse_queues SET {column}=? WHERE guild_id=? AND id=?", (int(enabled), guild_id, queue_id))
+            self._bump_configuration(db, guild_id, queue_id)
             db.execute("INSERT INTO moderation_actions(guild_id,actor_id,action,reason,created_at) VALUES(?,?,'queue_feature',?,?)", (guild_id, actor_id, json.dumps({"queue_id": queue_id, "feature": feature, "enabled": enabled}), int(time.time())))
             return expired
 
-    def set_mmr_limits(self, guild_id, queue_id, minimum, maximum, actor_id):
+    def set_mmr_limits(self, guild_id, queue_id, minimum, maximum, actor_id, expected_revision=None):
         for value in (minimum, maximum):
             if value is not None and (isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 99999):
                 raise QueueError("MMR limits must be between 0 and 99999")
         if minimum is not None and maximum is not None and minimum > maximum:
             raise QueueError("Minimum MMR cannot exceed maximum MMR")
         with self.transaction() as db:
-            self._queue(db, guild_id, queue_id)
+            self._configuration_queue(db, guild_id, queue_id, expected_revision)
             db.execute("UPDATE inhouse_queues SET min_mmr=?,max_mmr=? WHERE guild_id=? AND id=?", (minimum, maximum, guild_id, queue_id))
+            self._bump_configuration(db, guild_id, queue_id)
             db.execute("INSERT INTO moderation_actions(guild_id,actor_id,action,reason,created_at) VALUES(?,?,'queue_mmr_limits',?,?)", (guild_id, actor_id, json.dumps({"queue_id": queue_id, "minimum": minimum, "maximum": maximum}), int(time.time())))
 
-    def set_required_role(self, guild_id, queue_id, scope, role_id, actor_id):
+    def set_required_role(self, guild_id, queue_id, scope, role_id, actor_id, expected_revision=None):
         if scope not in ('queue', *LANES) or (role_id is not None and (isinstance(role_id, bool) or not isinstance(role_id, int) or not 0 < role_id < 2**63)):
             raise QueueError("Invalid role restriction")
         with self.transaction() as db:
-            self._queue(db, guild_id, queue_id)
+            self._configuration_queue(db, guild_id, queue_id, expected_revision)
             if role_id is None:
                 db.execute("DELETE FROM inhouse_queue_roles WHERE guild_id=? AND queue_id=? AND scope=?", (guild_id, queue_id, scope))
             else:
                 db.execute("INSERT INTO inhouse_queue_roles(guild_id,queue_id,scope,role_id) VALUES(?,?,?,?) ON CONFLICT(guild_id,queue_id,scope) DO UPDATE SET role_id=excluded.role_id", (guild_id, queue_id, scope, role_id))
+            self._bump_configuration(db, guild_id, queue_id)
             db.execute("INSERT INTO moderation_actions(guild_id,actor_id,action,reason,created_at) VALUES(?,?,'queue_role',?,?)", (guild_id, actor_id, json.dumps({'queue_id': queue_id, 'scope': scope, 'role_id': role_id}), int(time.time())))
 
-    def set_lobby_info(self, guild_id, queue_id, text, actor_id):
+    def set_lobby_info(self, guild_id, queue_id, text, actor_id, expected_revision=None):
         if not isinstance(text, str) or len(text.strip()) > 400:
             raise QueueError("Lobby instructions must be at most 400 characters")
         text = text.strip()
         with self.transaction() as db:
-            self._queue(db, guild_id, queue_id)
+            self._configuration_queue(db, guild_id, queue_id, expected_revision)
             db.execute("UPDATE inhouse_queues SET lobby_info=? WHERE guild_id=? AND id=?", (text, guild_id, queue_id))
+            self._bump_configuration(db, guild_id, queue_id)
             db.execute("INSERT INTO moderation_actions(guild_id,actor_id,action,reason,created_at) VALUES(?,?,'queue_lobby_info',?,?)", (guild_id, actor_id, json.dumps({'queue_id': queue_id, 'configured': bool(text)}), int(time.time())))
+
+    def set_suspended(self, guild_id, queue_id, suspended, actor_id, expected_revision=None):
+        if not isinstance(suspended, bool):
+            raise QueueError("Invalid queue suspension")
+        with self.transaction() as db:
+            self._configuration_queue(db, guild_id, queue_id, expected_revision)
+            db.execute("UPDATE inhouse_queues SET suspended=?,config_revision=config_revision+1 WHERE guild_id=? AND id=?", (int(suspended), guild_id, queue_id))
+            db.execute("INSERT INTO moderation_actions(guild_id,actor_id,action,reason,created_at) VALUES(?,?,'queue_suspension',?,?)", (guild_id, actor_id, json.dumps({'queue_id': queue_id, 'suspended': suspended}), int(time.time())))
 
     def join(self, guild_id, queue_id, user_id, primary=None, secondary=None, fill=False, now=None, preserve_preferences=False, member_role_ids=None):
         now = int(time.time()) if now is None else int(now)
@@ -426,6 +474,8 @@ class QueueStore:
             queue = self._queue(db, guild_id, queue_id)
             if not queue["enabled"]:
                 raise QueueError("Queue is closed")
+            if queue["suspended"]:
+                raise QueueError("Queue is suspended")
             if not self._schedule_open(db, guild_id, queue_id, now):
                 raise QueueError("Queue is outside its scheduled hours")
             if self.moderation and self.moderation.blocked(db, guild_id, user_id, now):
@@ -512,6 +562,8 @@ class QueueStore:
             queue = self._queue(db, guild_id, queue_id)
             if not queue["enabled"]:
                 raise QueueError("Queue is closed")
+            if queue["suspended"]:
+                raise QueueError("Queue is suspended")
             if not self._schedule_open(db, guild_id, queue_id, now):
                 raise QueueError("Queue is outside its scheduled hours")
             if not queue["allow_duo"]:
@@ -531,6 +583,8 @@ class QueueStore:
                 queue = self._queue(db, guild_id, invite["queue_id"])
                 if not queue["enabled"]:
                     raise QueueError("Queue is closed")
+                if queue["suspended"]:
+                    raise QueueError("Queue is suspended")
                 if not self._schedule_open(db, guild_id, invite["queue_id"], time.time()):
                     raise QueueError("Queue is outside its scheduled hours")
                 if not queue["allow_duo"]:
@@ -558,6 +612,8 @@ class QueueStore:
         snapshot = self.get_queue(guild_id, queue_id)
         if not snapshot["enabled"]:
             raise QueueError("Queue is closed")
+        if snapshot["suspended"]:
+            raise QueueError("Queue is suspended")
         if not schedule_open(snapshot["schedule"], now):
             raise QueueError("Queue is outside its scheduled hours")
         entries = snapshot["entries"]
@@ -573,6 +629,8 @@ class QueueStore:
             queue = self._queue(db, guild_id, queue_id)
             if not queue["enabled"]:
                 raise QueueError("Queue is closed")
+            if queue["suspended"]:
+                raise QueueError("Queue is suspended")
             if not self._schedule_open(db, guild_id, queue_id, now):
                 raise QueueError("Queue is outside its scheduled hours")
             self._release_finished(db, guild_id)
