@@ -68,11 +68,12 @@ class SetupView(discord.ui.View):
 
 
 class PositionSelect(discord.ui.Select):
-    def __init__(self, cog, secondary=False):
+    def __init__(self, cog, secondary=False, allow_fill=True, enabled=True):
         self.secondary = secondary
         options = [discord.SelectOption(label=lane.upper(), value=lane, emoji=cog.position_icon(lane)) for lane in LANES]
-        options.append(discord.SelectOption(label=_("No secondary") if secondary else _("Fill"), value="none" if secondary else "fill", emoji=None if secondary else cog.position_icon("fill")))
-        super().__init__(placeholder=_("Secondary position") if secondary else _("Primary position"), options=options, row=1 if secondary else 0)
+        if secondary or allow_fill:
+            options.append(discord.SelectOption(label=_("No secondary") if secondary else _("Fill"), value="none" if secondary else "fill", emoji=None if secondary else cog.position_icon("fill")))
+        super().__init__(placeholder=_("Secondary position") if secondary else _("Primary position"), options=options, row=1 if secondary else 0, disabled=not enabled)
 
     async def callback(self, interaction):
         if self.secondary:
@@ -83,14 +84,15 @@ class PositionSelect(discord.ui.Select):
 
 
 class PreferenceView(discord.ui.View):
-    def __init__(self, cog, queue_id, user_id):
+    def __init__(self, cog, queue_id, user_id, allow_fill=True, allow_secondary=True):
         super().__init__(timeout=180)
         self.cog, self.queue_id, self.user_id = cog, queue_id, user_id
         self.primary = self.secondary = None
         self.allow_fill = False
-        self.add_item(PositionSelect(cog))
-        self.add_item(PositionSelect(cog, secondary=True))
+        self.add_item(PositionSelect(cog, allow_fill=allow_fill))
+        self.add_item(PositionSelect(cog, secondary=True, enabled=allow_secondary))
         self.fill.label = _("Allow Fill: off")
+        self.fill.disabled = not allow_fill
         self.submit.label = _("Join queue")
 
     async def interaction_check(self, interaction):
@@ -139,7 +141,7 @@ class DuoSelectView(discord.ui.View):
 
 
 class QueueView(discord.ui.View):
-    def __init__(self, cog, enabled=True):
+    def __init__(self, cog, enabled=True, allow_duo=True):
         super().__init__(timeout=None)
         self.cog = cog
         self.join.label = _("Join / change positions")
@@ -147,25 +149,399 @@ class QueueView(discord.ui.View):
         self.duo.label = _("Invite duo")
         self.disband.label = _("Leave duo")
         self.join.disabled = not enabled
-        self.duo.disabled = not enabled
+        self.duo.disabled = not enabled or not allow_duo
+        for lane in LANES:
+            button = getattr(self, lane)
+            button.disabled = not enabled
+            button.emoji = cog.position_icon(lane)
 
-    @discord.ui.button(label="Join / change positions", style=discord.ButtonStyle.success, custom_id="inhouse:join")
+    @discord.ui.button(label="TOP", style=discord.ButtonStyle.success, custom_id="inhouse:role:top", row=0)
+    async def top(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_quick_join(interaction, "top")
+
+    @discord.ui.button(label="JUNGLA", style=discord.ButtonStyle.success, custom_id="inhouse:role:jungle", row=0)
+    async def jungle(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_quick_join(interaction, "jungle")
+
+    @discord.ui.button(label="MID", style=discord.ButtonStyle.success, custom_id="inhouse:role:mid", row=0)
+    async def mid(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_quick_join(interaction, "mid")
+
+    @discord.ui.button(label="ADC", style=discord.ButtonStyle.success, custom_id="inhouse:role:adc", row=0)
+    async def adc(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_quick_join(interaction, "adc")
+
+    @discord.ui.button(label="SUPPORT", style=discord.ButtonStyle.success, custom_id="inhouse:role:support", row=0)
+    async def support(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_quick_join(interaction, "support")
+
+    @discord.ui.button(label="Join / change positions", style=discord.ButtonStyle.secondary, custom_id="inhouse:join", row=1)
     async def join(self, interaction, button):
         await self.cog.inhouse_preferences(interaction)
 
-    @discord.ui.button(label="Leave queue", style=discord.ButtonStyle.secondary, custom_id="inhouse:leave")
+    @discord.ui.button(label="Leave queue", style=discord.ButtonStyle.secondary, custom_id="inhouse:leave", row=1)
     async def leave(self, interaction, button):
         await interaction.response.defer(ephemeral=True, thinking=True)
         await self.cog.inhouse_leave_interaction(interaction)
 
-    @discord.ui.button(label="Invite duo", style=discord.ButtonStyle.primary, custom_id="inhouse:duo")
+    @discord.ui.button(label="Invite duo", style=discord.ButtonStyle.primary, custom_id="inhouse:duo", row=1)
     async def duo(self, interaction, button):
         await self.cog.inhouse_duo_panel(interaction)
 
-    @discord.ui.button(label="Leave duo", style=discord.ButtonStyle.secondary, custom_id="inhouse:duo_disband")
+    @discord.ui.button(label="Leave duo", style=discord.ButtonStyle.secondary, custom_id="inhouse:duo_disband", row=1)
     async def disband(self, interaction, button):
         await interaction.response.defer(ephemeral=True, thinking=True)
         await self.cog.inhouse_disband_interaction(interaction)
+
+    @discord.ui.button(label="Administrar", style=discord.ButtonStyle.secondary, custom_id="inhouse:manage", row=1)
+    async def manage(self, interaction, button):
+        await self.cog.inhouse_manage_panel(interaction)
+
+
+class ReadyTimeoutModal(discord.ui.Modal):
+    def __init__(self, cog, guild_id, queue_id, user_id, ready_seconds):
+        super().__init__(title="Tiempo de confirmación", timeout=180)
+        self.cog, self.guild_id, self.queue_id, self.user_id = cog, guild_id, queue_id, user_id
+        self.seconds = discord.ui.TextInput(label="Segundos (30–1800)", default=str(ready_seconds), max_length=4)
+        self.add_item(self.seconds)
+
+    async def on_submit(self, interaction):
+        if not interaction.guild or interaction.guild.id != self.guild_id or interaction.user.id != self.user_id:
+            await interaction.response.send_message("Este ajuste pertenece a otro administrador.", ephemeral=True)
+            return
+        if not (interaction.user.guild_permissions.manage_guild or await self.cog.bot.is_admin(interaction.user)):
+            await interaction.response.send_message("Ya no tienes permisos para administrar las colas.", ephemeral=True)
+            return
+        try:
+            seconds = int(self.seconds.value)
+            if not 30 <= seconds <= 1800:
+                raise ValueError
+        except ValueError:
+            await interaction.response.send_message("Introduce un número entre 30 y 1800 segundos.", ephemeral=True)
+            return
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_manage_action(interaction, self.queue_id, "timeout", seconds)
+
+
+class QueueMmrModal(discord.ui.Modal):
+    def __init__(self, cog, guild_id, queue_id, user_id, minimum, maximum):
+        super().__init__(title="Límites de MMR", timeout=180)
+        self.cog, self.guild_id, self.queue_id, self.user_id = cog, guild_id, queue_id, user_id
+        self.minimum = discord.ui.TextInput(label="MMR mínimo (vacío = sin límite)", required=False, default=str(minimum) if minimum is not None else "", max_length=5)
+        self.maximum = discord.ui.TextInput(label="MMR máximo (vacío = sin límite)", required=False, default=str(maximum) if maximum is not None else "", max_length=5)
+        self.add_item(self.minimum)
+        self.add_item(self.maximum)
+
+    async def on_submit(self, interaction):
+        if not interaction.guild or interaction.guild.id != self.guild_id or interaction.user.id != self.user_id:
+            await interaction.response.send_message("Este ajuste pertenece a otro administrador.", ephemeral=True)
+            return
+        if not (interaction.user.guild_permissions.manage_guild or await self.cog.bot.is_admin(interaction.user)):
+            await interaction.response.send_message("Ya no tienes permisos para administrar las colas.", ephemeral=True)
+            return
+        try:
+            values = [int(field.value.strip()) if field.value.strip() else None for field in (self.minimum, self.maximum)]
+            if any(value is not None and not 0 <= value <= 99999 for value in values) or (None not in values and values[0] > values[1]):
+                raise ValueError
+        except ValueError:
+            await interaction.response.send_message("Indica límites válidos entre 0 y 99999; el mínimo no puede superar al máximo.", ephemeral=True)
+            return
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_manage_action(interaction, self.queue_id, "mmr_limits", tuple(values))
+
+
+class QueueScheduleModal(discord.ui.Modal):
+    def __init__(self, cog, guild_id, queue_id, user_id, schedule):
+        super().__init__(title="Horario de la cola", timeout=180)
+        self.cog, self.guild_id, self.queue_id, self.user_id = cog, guild_id, queue_id, user_id
+        days = ",".join(str(day + 1) for day in range(7) if schedule and schedule["weekdays"] & (1 << day))
+        def display(key):
+            value = schedule[key] if schedule else None
+            return f"{value // 60:02d}:{value % 60:02d}" if value is not None else ""
+        self.days = discord.ui.TextInput(label="Días: 1=lunes … 7=domingo", default=days, required=False, max_length=13)
+        self.start = discord.ui.TextInput(label="Inicio (HH:MM)", default=display("start_minute"), required=False, max_length=5)
+        self.end = discord.ui.TextInput(label="Fin (HH:MM)", default=display("end_minute"), required=False, max_length=5)
+        self.zone = discord.ui.TextInput(label="Zona horaria IANA (ej. Europe/Madrid)", default=schedule["timezone"] if schedule else "", required=False, max_length=80)
+        for field in (self.days, self.start, self.end, self.zone):
+            self.add_item(field)
+
+    async def on_submit(self, interaction):
+        if not interaction.guild or interaction.guild.id != self.guild_id or interaction.user.id != self.user_id:
+            await interaction.response.send_message("Este ajuste pertenece a otro administrador.", ephemeral=True)
+            return
+        if not (interaction.user.guild_permissions.manage_guild or await self.cog.bot.is_admin(interaction.user)):
+            await interaction.response.send_message("Ya no tienes permisos para administrar las colas.", ephemeral=True)
+            return
+        days, start, end, zone = (field.value.strip() for field in (self.days, self.start, self.end, self.zone))
+        try:
+            if not any((days, start, end, zone)):
+                values = (None, None, None, None)
+            else:
+                weekdays = {int(day.strip()) for day in days.split(",")}
+                if not weekdays or any(day < 1 or day > 7 for day in weekdays):
+                    raise ValueError
+                def minutes(value):
+                    parts = value.split(":")
+                    if len(parts) != 2 or not all(part.isdigit() for part in parts):
+                        raise ValueError
+                    hour, minute = map(int, parts)
+                    if not 0 <= hour < 24 or not 0 <= minute < 60:
+                        raise ValueError
+                    return hour * 60 + minute
+                values = (sum(1 << (day - 1) for day in weekdays), minutes(start), minutes(end), zone)
+        except ValueError:
+            await interaction.response.send_message("Indica días del 1 al 7, horas HH:MM y una zona IANA. Deja todo vacío para quitar el horario.", ephemeral=True)
+            return
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_manage_action(interaction, self.queue_id, "schedule", values)
+
+
+class QueueRoleScopeSelect(discord.ui.Select):
+    def __init__(self, cog):
+        options = [discord.SelectOption(label="Toda la cola", value="queue")]
+        options.extend(discord.SelectOption(label=lane.upper(), value=lane, emoji=cog.position_icon(lane)) for lane in LANES)
+        super().__init__(placeholder="1. Selecciona dónde aplicar el requisito", options=options, row=0)
+
+    async def callback(self, interaction):
+        self.view.scope = self.values[0]
+        await interaction.response.edit_message(content=self.view.description(), view=self.view)
+
+
+class QueueRoleSelect(discord.ui.Select):
+    def __init__(self, roles):
+        options = [discord.SelectOption(label=role.name[:100] or str(role.id), value=str(role.id)) for role in roles]
+        super().__init__(placeholder="2. Selecciona el rol requerido", options=options or [discord.SelectOption(label="No hay roles disponibles", value="none")], disabled=not options, row=1)
+
+    async def callback(self, interaction):
+        scope, role_id = self.view.scope, int(self.values[0])
+        if scope is None:
+            await interaction.response.send_message("Selecciona primero la cola o una posición.", ephemeral=True)
+            return
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.view.cog.inhouse_manage_action(interaction, self.view.queue_id, "role", (scope, role_id))
+
+
+class QueueRoleView(discord.ui.View):
+    def __init__(self, cog, guild, queue_id, user_id):
+        super().__init__(timeout=180)
+        self.cog, self.guild_id, self.queue_id, self.user_id = cog, guild.id, queue_id, user_id
+        self.roles = sorted((role for role in guild.roles if role.id != guild.id), key=lambda role: (role.name.casefold(), role.id))
+        self.scope, self.page = None, 0
+        self.add_item(QueueRoleScopeSelect(cog))
+        self.role_select = QueueRoleSelect(self.roles[:25])
+        self.add_item(self.role_select)
+        self._update_pagination()
+
+    def description(self):
+        target = "toda la cola" if self.scope == "queue" else self.scope.upper() if self.scope else "sin seleccionar"
+        return f"Destino: **{target}** · Roles {self.page + 1}/{max(1, (len(self.roles) + 24) // 25)}\nElige un rol o elimina el requisito del destino seleccionado."
+
+    def _update_pagination(self):
+        roles = self.roles[self.page * 25:(self.page + 1) * 25]
+        self.role_select.options = [discord.SelectOption(label=role.name[:100] or str(role.id), value=str(role.id)) for role in roles] or [discord.SelectOption(label="No hay roles disponibles", value="none")]
+        self.role_select.disabled = not roles
+        self.role_previous.disabled = self.page == 0
+        self.role_next.disabled = (self.page + 1) * 25 >= len(self.roles)
+
+    async def interaction_check(self, interaction):
+        if not interaction.guild or interaction.guild.id != self.guild_id or interaction.user.id != self.user_id:
+            await interaction.response.send_message("Este panel pertenece a otro administrador.", ephemeral=True)
+            return False
+        if not (interaction.user.guild_permissions.manage_guild or await self.cog.bot.is_admin(interaction.user)):
+            await interaction.response.send_message("Ya no tienes permisos para administrar las colas.", ephemeral=True)
+            return False
+        return True
+
+    @discord.ui.button(label="Roles anteriores", style=discord.ButtonStyle.secondary, row=2)
+    async def role_previous(self, interaction, button):
+        self.page = max(0, self.page - 1)
+        self._update_pagination()
+        await interaction.response.edit_message(content=self.description(), view=self)
+
+    @discord.ui.button(label="Más roles", style=discord.ButtonStyle.secondary, row=2)
+    async def role_next(self, interaction, button):
+        self.page = min(max(0, (len(self.roles) - 1) // 25), self.page + 1)
+        self._update_pagination()
+        await interaction.response.edit_message(content=self.description(), view=self)
+
+    @discord.ui.button(label="Quitar requisito", style=discord.ButtonStyle.danger, row=2)
+    async def role_clear(self, interaction, button):
+        scope = self.scope
+        if scope is None:
+            await interaction.response.send_message("Selecciona primero la cola o una posición.", ephemeral=True)
+            return
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_manage_action(interaction, self.queue_id, "role", (scope, None))
+
+
+class QueueLobbyInfoModal(discord.ui.Modal):
+    def __init__(self, cog, guild_id, queue_id, user_id, current):
+        super().__init__(title="Información del lobby", timeout=180)
+        self.cog, self.guild_id, self.queue_id, self.user_id = cog, guild_id, queue_id, user_id
+        self.instructions = discord.ui.TextInput(label="Instrucciones (vacío para eliminar)", required=False, default=current, max_length=400)
+        self.add_item(self.instructions)
+
+    async def on_submit(self, interaction):
+        if not interaction.guild or interaction.guild.id != self.guild_id or interaction.user.id != self.user_id:
+            await interaction.response.send_message("Este ajuste pertenece a otro administrador.", ephemeral=True)
+            return
+        if not (interaction.user.guild_permissions.manage_guild or await self.cog.bot.is_admin(interaction.user)):
+            await interaction.response.send_message("Ya no tienes permisos para administrar las colas.", ephemeral=True)
+            return
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_manage_action(interaction, self.queue_id, "lobby_info", self.instructions.value)
+
+
+class QueueManageView(discord.ui.View):
+    def __init__(self, cog, guild_id, queue_id, user_id, enabled, independent, test_mode=False, ready_seconds=120, allow_duo=True, allow_fill=True, allow_secondary=True, min_mmr=None, max_mmr=None, schedule=None, lobby_info=""):
+        super().__init__(timeout=180)
+        self.cog, self.guild_id, self.queue_id, self.user_id = cog, guild_id, queue_id, user_id
+        self.enabled, self.independent, self.test_mode = bool(enabled), bool(independent), bool(test_mode)
+        self.ready_seconds = ready_seconds
+        self.min_mmr, self.max_mmr = min_mmr, max_mmr
+        self.schedule = schedule
+        self.lobby_info = lobby_info
+        self.allow_duo, self.allow_fill, self.allow_secondary = bool(allow_duo), bool(allow_fill), bool(allow_secondary)
+        self.toggle_queue.label = "Cerrar cola" if self.enabled else "Abrir cola"
+        self.toggle_scope.label = "Usar clasificación global" if self.independent else "Usar clasificación propia"
+        self.toggle_test.label = "Desactivar modo de prueba" if self.test_mode else "Activar modo de prueba"
+        self.toggle_duo.label = "Desactivar dúos" if self.allow_duo else "Activar dúos"
+        self.toggle_fill.label = "Desactivar Fill" if self.allow_fill else "Activar Fill"
+        self.toggle_secondary.label = "Desactivar multirrol" if self.allow_secondary else "Activar multirrol"
+
+    async def interaction_check(self, interaction):
+        if not interaction.guild or interaction.guild.id != self.guild_id or interaction.user.id != self.user_id:
+            await interaction.response.send_message("Este panel pertenece a otro administrador.", ephemeral=True)
+            return False
+        if not (interaction.user.guild_permissions.manage_guild or await self.cog.bot.is_admin(interaction.user)):
+            await interaction.response.send_message("Ya no tienes permisos para administrar las colas.", ephemeral=True)
+            return False
+        return True
+
+    @discord.ui.button(label="Cerrar cola", style=discord.ButtonStyle.secondary)
+    async def toggle_queue(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_manage_action(interaction, self.queue_id, "queue", not self.enabled)
+
+    @discord.ui.button(label="Usar clasificación propia", style=discord.ButtonStyle.primary)
+    async def toggle_scope(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_manage_action(interaction, self.queue_id, "scope", not self.independent)
+
+    @discord.ui.button(label="Activar modo de prueba", style=discord.ButtonStyle.secondary)
+    async def toggle_test(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_manage_action(interaction, self.queue_id, "test", not self.test_mode)
+
+    @discord.ui.button(label="Tiempo de confirmación", style=discord.ButtonStyle.secondary)
+    async def ready_timeout(self, interaction, button):
+        await interaction.response.send_modal(ReadyTimeoutModal(self.cog, self.guild_id, self.queue_id, self.user_id, self.ready_seconds))
+
+    @discord.ui.button(label="Límites de MMR", style=discord.ButtonStyle.secondary)
+    async def mmr_limits(self, interaction, button):
+        await interaction.response.send_modal(QueueMmrModal(self.cog, self.guild_id, self.queue_id, self.user_id, self.min_mmr, self.max_mmr))
+
+    @discord.ui.button(label="Horario", style=discord.ButtonStyle.secondary)
+    async def queue_schedule(self, interaction, button):
+        await interaction.response.send_modal(QueueScheduleModal(self.cog, self.guild_id, self.queue_id, self.user_id, self.schedule))
+
+    @discord.ui.button(label="Información del lobby", style=discord.ButtonStyle.secondary)
+    async def lobby_instructions(self, interaction, button):
+        await interaction.response.send_modal(QueueLobbyInfoModal(self.cog, self.guild_id, self.queue_id, self.user_id, self.lobby_info))
+
+    @discord.ui.button(label="Roles de Discord", style=discord.ButtonStyle.secondary)
+    async def queue_roles(self, interaction, button):
+        view = QueueRoleView(self.cog, interaction.guild, self.queue_id, self.user_id)
+        await interaction.response.send_message(view.description(), view=view, ephemeral=True)
+
+    @discord.ui.button(label="Dúos", style=discord.ButtonStyle.secondary)
+    async def toggle_duo(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_manage_action(interaction, self.queue_id, "duo", not self.allow_duo)
+
+    @discord.ui.button(label="Fill", style=discord.ButtonStyle.secondary)
+    async def toggle_fill(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_manage_action(interaction, self.queue_id, "fill", not self.allow_fill)
+
+    @discord.ui.button(label="Multirrol", style=discord.ButtonStyle.secondary)
+    async def toggle_secondary(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_manage_action(interaction, self.queue_id, "secondary", not self.allow_secondary)
+
+    @discord.ui.button(label="Retirar jugador", style=discord.ButtonStyle.danger)
+    async def remove_player(self, interaction, button):
+        await interaction.response.send_message(
+            "Selecciona al jugador que quieres retirar de esta cola o de su confirmación pendiente.",
+            view=QueueRemoveView(self.cog, self.guild_id, self.queue_id, self.user_id), ephemeral=True)
+
+
+class QueueRemoveSelect(discord.ui.UserSelect):
+    def __init__(self):
+        super().__init__(placeholder="Selecciona un jugador", min_values=1, max_values=1)
+
+    async def callback(self, interaction):
+        user_id = self.values[0].id
+        view = QueueRemoveConfirmView(self.view.cog, self.view.guild_id, self.view.queue_id, self.view.user_id, user_id)
+        await interaction.response.send_message(f"¿Retirar a <@{user_id}> de esta cola o de su confirmación pendiente? Las partidas iniciadas no se modifican.", view=view, ephemeral=True)
+        self.view.stop()
+
+
+class QueueRemoveView(discord.ui.View):
+    def __init__(self, cog, guild_id, queue_id, user_id):
+        super().__init__(timeout=180)
+        self.cog, self.guild_id, self.queue_id, self.user_id = cog, guild_id, queue_id, user_id
+        self.add_item(QueueRemoveSelect())
+
+    async def interaction_check(self, interaction):
+        if not interaction.guild or interaction.guild.id != self.guild_id or interaction.user.id != self.user_id:
+            await interaction.response.send_message("Este panel pertenece a otro administrador.", ephemeral=True)
+            return False
+        if not (interaction.user.guild_permissions.manage_guild or await self.cog.bot.is_admin(interaction.user)):
+            await interaction.response.send_message("Ya no tienes permisos para administrar las colas.", ephemeral=True)
+            return False
+        return True
+
+
+class QueueRemoveConfirmView(discord.ui.View):
+    def __init__(self, cog, guild_id, queue_id, user_id, target_id):
+        super().__init__(timeout=180)
+        self.cog, self.guild_id, self.queue_id, self.user_id, self.target_id = cog, guild_id, queue_id, user_id, target_id
+        self.used = False
+
+    async def interaction_check(self, interaction):
+        if not interaction.guild or interaction.guild.id != self.guild_id or interaction.user.id != self.user_id:
+            await interaction.response.send_message("Esta confirmación pertenece a otro administrador.", ephemeral=True)
+            return False
+        if not (interaction.user.guild_permissions.manage_guild or await self.cog.bot.is_admin(interaction.user)):
+            await interaction.response.send_message("Ya no tienes permisos para administrar las colas.", ephemeral=True)
+            return False
+        return True
+
+    @discord.ui.button(label="Confirmar retirada", style=discord.ButtonStyle.danger)
+    async def confirm(self, interaction, button):
+        if self.used:
+            await interaction.response.send_message("Esta confirmación ya se ha utilizado.", ephemeral=True)
+            return
+        self.used = True
+        self.stop()
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        if interaction.message:
+            try:
+                await interaction.message.edit(view=None)
+            except discord.HTTPException:
+                pass
+        await self.cog.inhouse_remove_player_interaction(interaction, self.queue_id, self.target_id)
+
+    @discord.ui.button(label="Cancelar", style=discord.ButtonStyle.secondary)
+    async def cancel(self, interaction, button):
+        await interaction.response.edit_message(content="Retirada cancelada.", view=None)
+        self.stop()
 
 
 class DuoInviteView(discord.ui.View):
@@ -223,13 +599,17 @@ class RankingView(discord.ui.View):
 
 
 class InhouseLobbyView(discord.ui.View):
-    def __init__(self, cog):
+    def __init__(self, cog, result_state="none"):
         super().__init__(timeout=None)
         self.cog = cog
         self.winner_a.label = _("Side A wins")
         self.winner_b.label = _("Side B wins")
         self.confirm.label = _("Confirm result")
         self.dispute.label = _("Dispute result")
+        self.winner_a.disabled = result_state != "none"
+        self.winner_b.disabled = result_state != "none"
+        self.confirm.disabled = result_state != "pending"
+        self.dispute.disabled = result_state != "pending"
 
     @discord.ui.button(label="Side A wins", style=discord.ButtonStyle.primary, custom_id="inhouse:result_a", row=0)
     async def winner_a(self, interaction, button):
@@ -250,3 +630,18 @@ class InhouseLobbyView(discord.ui.View):
     async def dispute(self, interaction, button):
         await interaction.response.defer(ephemeral=True, thinking=True)
         await self.cog.inhouse_result_decision(interaction, False)
+
+    @discord.ui.button(label="Mi perfil", style=discord.ButtonStyle.secondary, custom_id="inhouse:lobby_profile", row=2)
+    async def profile(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_lobby_shortcut(interaction, "profile")
+
+    @discord.ui.button(label="Clasificación", style=discord.ButtonStyle.secondary, custom_id="inhouse:lobby_ranking", row=2)
+    async def ranking(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_lobby_shortcut(interaction, "ranking")
+
+    @discord.ui.button(label="Mi historial", style=discord.ButtonStyle.secondary, custom_id="inhouse:lobby_history", row=2)
+    async def history(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.cog.inhouse_lobby_shortcut(interaction, "history")

@@ -4,10 +4,85 @@ Cog independiente para colas y partidas internas de League of Legends. El
 grupo de jugadores es `/inhouse`: usa `list` para localizar una cola, sus
 botones para elegir posiciones y dúo, `active` para localizar tu partida,
 `profile` para tu MMR y `ranking` para la clasificación.
+En el lobby privado, los botones **Mi perfil**, **Clasificación** y **Mi
+historial** muestran la información en privado a cada participante. El perfil
+y la clasificación utilizan el ámbito competitivo guardado para esa partida.
 
 La administración utiliza comandos de prefijo: `[p]inhouseset setup Nombre`
 crea una cola en el canal actual y `[p]help inhouseset` muestra los comandos
 de configuración, moderación y recuperación disponibles.
+
+`[p]inhouseset wizard` abre un asistente para crear una cola. El botón
+**Administrar** del panel de cola permite configurar su apertura, clasificación,
+modo de prueba, confirmación, dúos, Fill, multirrol, límites de MMR y horario.
+También permite retirar a una persona que espera o tiene una confirmación
+pendiente; las partidas ya iniciadas conservan su alineación.
+
+**Información del lobby** permite guardar por cola un recordatorio de hasta
+400 caracteres. Cada reserva conserva las instrucciones vigentes al formarse;
+cambiarlas después solo afecta a las siguientes partidas. El texto se muestra
+en el lobby sin activar menciones. Déjalo vacío para desactivarlo.
+
+**Roles de Discord** permite exigir un rol para toda la cola (`queue`) o para
+una posición. Selecciona el destino y un rol del servidor en el panel; usa
+**Quitar requisito** para retirar la restricción seleccionada. Se
+comprueban los roles al entrar o cambiar preferencias; cambiar una restricción
+no expulsa a quienes ya esperan. Fill exige cumplir las restricciones de todas
+las posiciones. Las confirmaciones iniciadas mantienen sus participantes.
+
+Los límites de MMR se comprueban al entrar o cambiar de posición y utilizan
+el ámbito de clasificación de la cola. Los jugadores que ya esperan no se
+retiran automáticamente al cambiar el límite. El modo de prueba requiere diez
+personas y no modifica el MMR competitivo.
+
+El horario acepta días del 1 (lunes) al 7 (domingo), una franja `HH:MM` y una
+zona horaria IANA disponible en el servidor, por ejemplo `Europe/Madrid`.
+Puede cruzar medianoche: los días seleccionados indican cuándo empieza la
+franja. Fuera de horario se conservan los jugadores que esperan, pero se
+bloquean nuevas inscripciones y emparejamientos. Las confirmaciones que ya
+habían comenzado pueden terminar. El estado visual se actualiza al cambiar el
+horario y, posteriormente, mediante la recuperación periódica del cog; la
+validación del servidor se aplica inmediatamente. Para quitar la restricción,
+deja vacíos todos los campos del horario.
+
+## Temporadas
+
+`[p]inhouseset season_start Nombre` inicia una temporada por servidor y
+`[p]inhouseset season_end` solicita confirmación para cerrarla. El MMR se
+conserva: no hay reinicio automático ni se asignan partidas antiguas. Cada
+partida competitiva se vincula a la temporada activa al iniciar; las partidas
+de prueba quedan excluidas. Una partida que ya estaba en curso sigue contando
+si se confirma después del cierre. Las correcciones o anulaciones actualizan
+la clasificación sin cambiar las alineaciones ni los resultados posteriores.
+
+Los jugadores pueden consultar la temporada desde el centro de Inhouses o con
+`/inhouse season`; `/inhouse seasons` muestra las temporadas existentes.
+La clasificación muestra el MMR alcanzado en la última partida de la temporada
+en el ámbito solicitado, junto con victorias y derrotas de esa temporada.
+
+## Voz opcional
+
+La voz está desactivada por defecto. Un administrador puede configurar una
+categoría y una sala de espera opcional con `[p]inhouseset voice <categoría>
+[sala_espera]`; `[p]inhouseset voiceoff` desactiva la creación para nuevas
+partidas. El bot necesita el intent de estados de voz y permisos para gestionar
+canales y, si se utiliza sala de espera, mover miembros. No se crean salas para
+partidas de prueba ni para partidas iniciadas antes de activar la integración.
+
+Al comenzar una partida se crean dos canales con permisos para sus equipos. Los
+administradores de Discord conservan los accesos que les concede la plataforma.
+Solo se mueve automáticamente a los jugadores que estén en la sala de espera
+configurada. Al finalizar se intenta devolverlos a ella y eliminar únicamente
+las salas registradas que estén vacías y sigan en su categoría con su nombre
+original. Un fallo de voz no impide jugar ni registrar el resultado.
+
+`[p]inhouseset voicestatus` muestra creaciones que Discord no confirmó. No se
+reintentan automáticamente, porque la petición podría haber creado una sala.
+Si la sala existe, un administrador puede verificarla y vincularla con
+`[p]inhouseset voicebind <partida> <a|b> <canal>`; se comprueban nombre,
+categoría y permisos. Si no puede verificarse una creación incierta, permanece
+pendiente de revisión y puede impedir completar la eliminación de datos del
+jugador afectado: no se considera revocado un acceso que no se pudo comprobar.
 
 El propietario y el staff deben probar la transición en una instancia aislada
 antes de utilizarla con datos reales. **No cargues este cog simultáneamente con

@@ -7,7 +7,7 @@ import sqlite3
 import discord
 from redbot.core.i18n import Translator
 
-from .inhouse_ui import QueueView, PreferenceView, DuoSelectView, DuoInviteView, ReadyView, InhouseLobbyView, RankingView
+from .inhouse_ui import QueueView, QueueManageView, PreferenceView, DuoSelectView, DuoInviteView, ReadyView, InhouseLobbyView, RankingView
 from .queue_store import QueueError, LANES
 from .match_store import MatchError
 
@@ -135,6 +135,7 @@ class InhouseIntegration:
 
     async def _inhouse_announce_result(self, channel, reservation):
         guild, game_id = channel.guild, reservation["match_id"]
+        self._schedule_voice(guild, game_id)
         failures = []
         async with self._inhouse_result_locks[(guild.id, game_id)]:
             try:
@@ -199,6 +200,10 @@ class InhouseIntegration:
 
     async def _inhouse_refresh_corrected_result(self, guild, game_id):
         reservation = await self._identity_call(self.queues.reservation_by_match, guild.id, game_id)
+        lobby_failures = []
+        if reservation and reservation["lobby_message_id"]:
+            if not await self._inhouse_refresh_lobby(guild, reservation["id"]):
+                lobby_failures.append(game_id)
         thread = guild.get_thread(reservation["lobby_thread_id"]) if reservation and reservation["lobby_thread_id"] else None
         if thread is None and reservation and reservation["lobby_thread_id"]:
             try:
@@ -206,24 +211,34 @@ class InhouseIntegration:
             except discord.HTTPException:
                 log.warning("Could not find corrected result lobby %s", game_id)
         if thread:
-            return await self._inhouse_announce_result(thread, reservation)
+            return lobby_failures + await self._inhouse_announce_result(thread, reservation)
         else:
             failures = await self._inhouse_refresh_later_results(guild, game_id)
             failures.extend(await self._refresh_inhouse_boards(guild))
             if reservation and reservation["lobby_thread_id"]:
                 failures.append(game_id)
-            return failures
+            return lobby_failures + failures
 
     async def _inhouse_queue_embed(self, guild_id, queue_id):
         queue = await self._identity_call(self.queues.get_queue, guild_id, queue_id)
         entries = queue["entries"]
         mmr = await self._identity_call(self.ratings.matchmaking_snapshot, guild_id, queue_id, [p["user_id"] for p in entries])
-        status = _("Open") if queue["enabled"] else _("Closed")
+        effective_open = bool(queue["enabled"] and queue["schedule_open"])
+        status = _("Open") if effective_open else ("Fuera de horario" if queue["enabled"] else _("Closed"))
         title = _("Inhouse · {name}").format(name=queue["name"])
-        embed = discord.Embed(title=title, colour=discord.Colour.green() if queue["enabled"] else discord.Colour.dark_grey())
+        embed = discord.Embed(title=title, colour=discord.Colour.green() if effective_open else discord.Colour.dark_grey())
         embed.description = _("{status} · {count} waiting · ready check {seconds}s").format(status=status, count=len(entries), seconds=queue["ready_seconds"])
+        if queue["min_mmr"] is not None or queue["max_mmr"] is not None:
+            minimum = str(queue["min_mmr"]) if queue["min_mmr"] is not None else "sin mínimo"
+            maximum = str(queue["max_mmr"]) if queue["max_mmr"] is not None else "sin máximo"
+            embed.description += f"\nMMR permitido: {minimum} – {maximum}"
         if queue["test_mode"]:
             embed.description += "\n" + _("Test mode · excluded from profiles")
+        if queue["schedule"]:
+            schedule = queue["schedule"]
+            start, end = schedule["start_minute"], schedule["end_minute"]
+            days = ", ".join(name for day, name in enumerate(("L", "M", "X", "J", "V", "S", "D")) if schedule["weekdays"] & (1 << day))
+            embed.description += f"\nHorario: {days} · {start // 60:02d}:{start % 60:02d}–{end // 60:02d}:{end % 60:02d} ({schedule['timezone']})"
         lines = []
         for item in entries[:15]:
             prefs = [f"{self.position_icon(item['primary_lane'])} {item['primary_lane'].upper()}"] if item["primary_lane"] else []
@@ -264,7 +279,7 @@ class InhouseIntegration:
                 return False
             try:
                 message = await channel.fetch_message(queue["message_id"])
-                await message.edit(embed=embed, view=QueueView(self, enabled=bool(queue["enabled"])))
+                await message.edit(embed=embed, view=QueueView(self, enabled=bool(queue["enabled"] and queue["schedule_open"]), allow_duo=bool(queue["allow_duo"])))
                 return True
             except discord.HTTPException:
                 log.warning("Could not refresh inhouse queue %s", queue_id)
@@ -290,7 +305,7 @@ class InhouseIntegration:
         try:
             queue_id = await self._identity_call(self.queues.create_queue, guild.id, name, channel.id, seconds, test_mode, actor_id)
             queue, embed = await self._inhouse_queue_embed(guild.id, queue_id)
-            message = await channel.send(embed=embed, view=QueueView(self, enabled=bool(queue["enabled"])))
+            message = await channel.send(embed=embed, view=QueueView(self, enabled=bool(queue["enabled"] and queue["schedule_open"]), allow_duo=bool(queue["allow_duo"])))
             await self._identity_call(self.queues.set_message, guild.id, queue_id, message.id)
             return queue_id
         except (QueueError, sqlite3.Error, discord.HTTPException):
@@ -377,7 +392,7 @@ class InhouseIntegration:
             channel = guild.get_channel(queue["channel_id"])
             if channel is None:
                 raise QueueError("Queue channel not found")
-            message = await channel.send(embed=embed, view=QueueView(self, enabled=bool(queue["enabled"])))
+            message = await channel.send(embed=embed, view=QueueView(self, enabled=bool(queue["enabled"] and queue["schedule_open"]), allow_duo=bool(queue["allow_duo"])))
             await self._identity_call(self.queues.set_message, guild.id, queue_id, message.id)
             return message.id
         except (QueueError, sqlite3.Error, discord.HTTPException):
@@ -390,7 +405,7 @@ class InhouseIntegration:
 
     async def _inhouse_move_queue(self, guild, queue_id, target, actor_id):
         queue, embed = await self._inhouse_queue_embed(guild.id, queue_id)
-        message = await target.send(embed=embed, view=QueueView(self, enabled=bool(queue["enabled"])))
+        message = await target.send(embed=embed, view=QueueView(self, enabled=bool(queue["enabled"] and queue["schedule_open"]), allow_duo=bool(queue["allow_duo"])))
         try:
             await self._identity_call(self.queues.move_message, guild.id, queue_id, queue["channel_id"], queue["message_id"], target.id, message.id, actor_id)
         except (QueueError, sqlite3.Error):
@@ -425,14 +440,149 @@ class InhouseIntegration:
         if not queue["enabled"]:
             await interaction.followup.send(_("Queue is closed"), ephemeral=True)
             return
-        await interaction.followup.send(_("Choose your positions, then join."), view=PreferenceView(self, queue_id, interaction.user.id), ephemeral=True)
+        if not queue["schedule_open"]:
+            await interaction.followup.send(_("Queue is outside its scheduled hours"), ephemeral=True)
+            return
+        await interaction.followup.send(_("Choose your positions, then join."), view=PreferenceView(self, queue_id, interaction.user.id, allow_fill=bool(queue["allow_fill"]), allow_secondary=bool(queue["allow_secondary"])), ephemeral=True)
+
+    async def inhouse_manage_panel(self, interaction):
+        if interaction.guild is None or not (interaction.user.guild_permissions.manage_guild or await self.bot.is_admin(interaction.user)):
+            await interaction.response.send_message(_("Only admins can manage queues."), ephemeral=True)
+            return
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        try:
+            queue_id = await self._identity_call(self.queues.queue_by_message, interaction.guild.id, interaction.message.id)
+            if queue_id is None:
+                raise QueueError("Queue not found")
+            await self._inhouse_send_manage_panel(interaction, queue_id)
+        except (QueueError, sqlite3.Error):
+            await interaction.followup.send(content="No se pudo abrir la administración de la cola.", ephemeral=True)
+
+    async def _inhouse_send_manage_panel(self, interaction, queue_id):
+        queue = await self._identity_call(self.queues.get_queue, interaction.guild.id, queue_id)
+        settings = await self._identity_call(self.ratings.current_settings, interaction.guild.id, 0, queue_id)
+        state = "Abierta" if queue["enabled"] else "Cerrada"
+        scope = "propia" if settings["independent"] else "global"
+        test = "activado" if queue["test_mode"] else "desactivado"
+        toggle = lambda value: "sí" if value else "no"
+        limits = f"{queue['min_mmr'] if queue['min_mmr'] is not None else 'sin mínimo'} – {queue['max_mmr'] if queue['max_mmr'] is not None else 'sin máximo'}"
+        schedule_state = "abierto" if queue["schedule_open"] else "fuera de horario"
+        embed = discord.Embed(title=f"⚙️ Administrar cola #{queue_id}", description=discord.utils.escape_markdown(queue["name"]), colour=discord.Colour.blurple())
+        embed.add_field(name="🎮 Cola", value=f"Estado: **{state}**\nDúos: {toggle(queue['allow_duo'])} · Fill: {toggle(queue['allow_fill'])} · Multirrol: {toggle(queue['allow_secondary'])}", inline=False)
+        embed.add_field(name="⏱️ Disponibilidad", value=f"Horario: {schedule_state if queue['schedule'] else 'sin restricción'}\nConfirmación: {queue['ready_seconds']} s", inline=False)
+        embed.add_field(name="🏆 Competición", value=f"Clasificación: {scope}\nMMR permitido: {limits}\nModo de prueba: {test}", inline=False)
+        role_text = " · ".join(f"{name.upper()}: <@&{role_id}>" for name, role_id in queue['role_rules'].items()) or "Sin restricciones"
+        embed.add_field(name="🔒 Roles requeridos", value=role_text, inline=False)
+        embed.add_field(name="📋 Información del lobby", value=queue['lobby_info'].replace('@', '@\u200b') or "Sin instrucciones", inline=False)
+        embed.set_footer(text="MMR y roles se comprueban al entrar o cambiar posiciones. El modo de prueba no modifica el MMR.")
+        view = QueueManageView(self, interaction.guild.id, queue_id, interaction.user.id, queue["enabled"], settings["independent"], queue["test_mode"], queue["ready_seconds"], queue["allow_duo"], queue["allow_fill"], queue["allow_secondary"], queue["min_mmr"], queue["max_mmr"], queue["schedule"], queue['lobby_info'])
+        await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+
+    async def inhouse_manage_action(self, interaction, queue_id, action, enabled):
+        saved = False
+        try:
+            if action == "queue":
+                failures = await self._inhouse_configure_queue(interaction.guild, queue_id, enabled, None, True, interaction.user.id)
+                saved = True
+            elif action == "scope":
+                await self._identity_call(self.ratings.set_queue_scope, interaction.guild.id, queue_id, enabled, interaction.user.id)
+                saved = True
+                failures = [] if await self._refresh_inhouse_queue(interaction.guild, queue_id) else [queue_id]
+            elif action == "test":
+                await self._identity_call(self.queues.set_test_mode, interaction.guild.id, queue_id, enabled, interaction.user.id)
+                saved = True
+                failures = [] if await self._refresh_inhouse_queue(interaction.guild, queue_id) else [queue_id]
+            elif action == "timeout":
+                failures = await self._inhouse_configure_queue(interaction.guild, queue_id, None, enabled, True, interaction.user.id)
+                saved = True
+            elif action == "mmr_limits":
+                minimum, maximum = enabled
+                await self._identity_call(self.queues.set_mmr_limits, interaction.guild.id, queue_id, minimum, maximum, interaction.user.id)
+                saved = True
+                failures = [] if await self._refresh_inhouse_queue(interaction.guild, queue_id) else [queue_id]
+            elif action == "schedule":
+                weekdays, start_minute, end_minute, zone = enabled
+                await self._identity_call(self.queues.set_schedule, interaction.guild.id, queue_id, weekdays, start_minute, end_minute, zone, interaction.user.id)
+                saved = True
+                failures = [] if await self._refresh_inhouse_queue(interaction.guild, queue_id) else [queue_id]
+                try:
+                    await self._inhouse_try_reserve(interaction.guild, queue_id)
+                except (QueueError, sqlite3.Error, discord.HTTPException):
+                    log.warning("Could not restart matchmaking after updating the schedule")
+                    failures.append(queue_id)
+            elif action == "role":
+                scope, role_id = enabled
+                if role_id is not None and interaction.guild.get_role(role_id) is None:
+                    raise QueueError("Discord role not found in this server")
+                await self._identity_call(self.queues.set_required_role, interaction.guild.id, queue_id, scope, role_id, interaction.user.id)
+                saved = True
+                failures = [] if await self._refresh_inhouse_queue(interaction.guild, queue_id) else [queue_id]
+            elif action == "lobby_info":
+                await self._identity_call(self.queues.set_lobby_info, interaction.guild.id, queue_id, enabled, interaction.user.id)
+                saved = True
+                failures = []
+            elif action in ("duo", "fill", "secondary"):
+                expired = await self._identity_call(self.queues.set_queue_feature, interaction.guild.id, queue_id, action, enabled, interaction.user.id)
+                saved = True
+                failures = [] if await self._refresh_inhouse_queue(interaction.guild, queue_id) else [queue_id]
+                if expired:
+                    queue = await self._identity_call(self.queues.get_queue, interaction.guild.id, queue_id)
+                    channel = interaction.guild.get_channel(queue["channel_id"])
+                    for invite in expired:
+                        if invite["notice_message_id"]:
+                            try:
+                                if channel is None:
+                                    raise QueueError("Queue channel not found")
+                                message = await channel.fetch_message(invite["notice_message_id"])
+                                await message.edit(view=None)
+                            except discord.NotFound:
+                                pass
+                            except (discord.HTTPException, QueueError):
+                                failures.append(invite["id"])
+            else:
+                raise QueueError("Unknown queue action")
+            if failures:
+                await interaction.followup.send(content="Cambio guardado, pero no se pudieron actualizar algunos mensajes de Discord.", ephemeral=True)
+            previous = getattr(interaction, "message", None)
+            if previous is not None:
+                try:
+                    await previous.edit(view=None)
+                except discord.HTTPException:
+                    log.warning("Could not disable the previous queue settings panel")
+            await self._inhouse_send_manage_panel(interaction, queue_id)
+        except QueueError as exc:
+            message = "Cambio guardado, pero no se pudo actualizar Discord." if saved else _(str(exc))
+            await interaction.followup.send(content=message, ephemeral=True)
+        except (ValueError, sqlite3.Error, discord.HTTPException):
+            log.warning("Could not update inhouse queue %s", queue_id)
+            message = "Cambio guardado, pero no se pudo actualizar Discord." if saved else "No se pudo actualizar la cola."
+            await interaction.followup.send(content=message, ephemeral=True)
 
     async def inhouse_join_interaction(self, interaction, queue_id, primary, secondary, fill):
         try:
-            await self._identity_call(self.queues.join, interaction.guild.id, queue_id, interaction.user.id, primary, secondary, fill)
+            roles = getattr(interaction.user, 'roles', None)
+            await self._identity_call(self.queues.join, interaction.guild.id, queue_id, interaction.user.id, primary, secondary, fill, None, False, tuple(role.id for role in roles) if roles is not None else None)
             await self._refresh_inhouse_queue(interaction.guild, queue_id)
             await self._inhouse_try_reserve(interaction.guild, queue_id)
             await interaction.followup.send(_("Queue preferences saved."), ephemeral=True)
+        except (QueueError, sqlite3.Error) as exc:
+            await interaction.followup.send(_(str(exc)) if isinstance(exc, QueueError) else _("Could not update the queue."), ephemeral=True)
+
+    async def inhouse_quick_join(self, interaction, lane):
+        try:
+            if interaction.guild is None or interaction.message is None:
+                raise QueueError("Queue not found")
+            queue_id = await self._identity_call(self.queues.queue_by_message, interaction.guild.id, interaction.message.id)
+            if queue_id is None:
+                raise QueueError("Queue not found")
+            roles = getattr(interaction.user, 'roles', None)
+            await self._identity_call(self.queues.join, interaction.guild.id, queue_id, interaction.user.id, lane, None, False, None, True, tuple(role.id for role in roles) if roles is not None else None)
+            refreshed = await self._refresh_inhouse_queue(interaction.guild, queue_id)
+            await self._inhouse_try_reserve(interaction.guild, queue_id)
+            text = "Posición guardada: " + lane.upper() + "."
+            if not refreshed:
+                text += " No se pudo actualizar el panel de Discord."
+            await interaction.followup.send(content=text, ephemeral=True)
         except (QueueError, sqlite3.Error) as exc:
             await interaction.followup.send(_(str(exc)) if isinstance(exc, QueueError) else _("Could not update the queue."), ephemeral=True)
 
@@ -461,6 +611,9 @@ class InhouseIntegration:
         if not queue["enabled"]:
             await interaction.followup.send(_("Queue is closed"), ephemeral=True)
             return
+        if not queue["schedule_open"]:
+            await interaction.followup.send(_("Queue is outside its scheduled hours"), ephemeral=True)
+            return
         await interaction.followup.send(_("Choose a player already waiting in this queue."), view=DuoSelectView(self, queue_id, interaction.user.id), ephemeral=True)
 
     async def inhouse_disband_interaction(self, interaction):
@@ -474,6 +627,53 @@ class InhouseIntegration:
             await interaction.followup.send(_("Duo dissolved; you are waiting alone."), ephemeral=True)
         except (QueueError, sqlite3.Error) as exc:
             await interaction.followup.send(_(str(exc)) if isinstance(exc, QueueError) else _("Could not update the queue."), ephemeral=True)
+
+    async def _inhouse_remove_player(self, guild, queue_id, user_id, actor_id):
+        result = await self._identity_call(self.queues.remove_player, guild.id, queue_id, user_id, actor_id)
+        failures = []
+        notices = [(item['notice_message_id'], result['channel_id'], False) for item in result['invites']]
+        reservation = result['reservation']
+        if reservation:
+            notices.append((reservation['notice_message_id'], reservation['notice_channel_id'], True))
+        for message_id, channel_id, is_ready in notices:
+            if not message_id:
+                continue
+            channel = guild.get_channel(channel_id) if channel_id else None
+            try:
+                if channel is None:
+                    raise QueueError("Queue channel not found")
+                message = await channel.fetch_message(message_id)
+                if is_ready:
+                    embed = discord.Embed(title=_("Ready check cancelled."), colour=discord.Colour.dark_grey())
+                    await message.edit(content=None, embed=embed, view=None)
+                else:
+                    await message.edit(view=None)
+            except discord.NotFound:
+                pass
+            except (discord.HTTPException, QueueError):
+                failures.append(message_id)
+                log.warning("Could not disable queue notice %s", message_id)
+        try:
+            if not await self._refresh_inhouse_queue(guild, queue_id):
+                failures.append(queue_id)
+            await self._inhouse_try_reserve(guild, queue_id)
+        except (QueueError, sqlite3.Error, discord.HTTPException):
+            log.warning("Could not refresh queue after removing a player")
+            failures.append(queue_id)
+        return failures
+
+    async def inhouse_remove_player_interaction(self, interaction, queue_id, user_id):
+        if not (interaction.user.guild_permissions.manage_guild or await self.bot.is_admin(interaction.user)):
+            await interaction.followup.send(content=_("Only admins can manage queues."), ephemeral=True)
+            return
+        try:
+            failures = await self._inhouse_remove_player(interaction.guild, queue_id, user_id, interaction.user.id)
+            message = "Jugador retirado de la cola."
+            if failures:
+                message += " No se pudieron actualizar algunos mensajes de Discord."
+            await interaction.followup.send(content=message, ephemeral=True)
+        except (QueueError, sqlite3.Error) as exc:
+            await interaction.followup.send(content=_(str(exc)) if isinstance(exc, QueueError) else _("Could not update the queue."), ephemeral=True)
 
     async def inhouse_invite_interaction(self, interaction, queue_id, player):
         try:
@@ -528,7 +728,7 @@ class InhouseIntegration:
 
     async def _inhouse_try_reserve(self, guild, queue_id):
         queue = await self._identity_call(self.queues.get_queue, guild.id, queue_id)
-        if not queue["enabled"]:
+        if not queue["enabled"] or not queue["schedule_open"]:
             return None
         reservation_id = await self._identity_call(self.queues.reserve, guild.id, queue_id)
         if reservation_id:
@@ -544,6 +744,7 @@ class InhouseIntegration:
             result = await self._identity_call(self.queues.ready, guild.id, reservation_id, user_id, accept)
             if result["status"] == "started":
                 await self._arencup_match_started(guild.id, result["match_id"])
+                self._schedule_voice(guild, result["match_id"])
             reservation = await self._identity_call(self.queues.get_reservation, guild.id, reservation_id)
             channel = guild.get_channel(reservation["notice_channel_id"]) if reservation["notice_channel_id"] else None
             if channel and reservation["notice_message_id"]:
@@ -613,20 +814,14 @@ class InhouseIntegration:
                 await thread.add_user(member)
             if reservation["lobby_message_id"] and reservation["lobby_thread_id"] == thread.id:
                 try:
-                    await thread.fetch_message(reservation["lobby_message_id"])
+                    panel = await thread.fetch_message(reservation["lobby_message_id"])
+                    embed, view = await self._inhouse_lobby_display(guild.id, reservation)
+                    await panel.edit(embed=embed, view=view)
                     return thread.id
                 except discord.NotFound:
                     await self._identity_call(self.queues.clear_missing_lobby_message, guild.id, reservation_id, reservation["lobby_message_id"])
-            lines = []
-            rating = await self._identity_call(self.ratings.game_ratings, guild.id, reservation["match_id"])
-            if not rating:
-                rating = (await self._identity_call(self.ratings.matchmaking_snapshot, guild.id, reservation["queue_id"], [p["user_id"] for p in reservation["players"] if p["user_id"]]))["ratings"]
-            game = await self._identity_call(self.matches.get_match, guild.id, reservation["match_id"])
-            for side in ("a", "b"):
-                lines.append(f"{'🔵' if side == game['blue_side'] else '🔴'} **{side.upper()}**")
-                lines.extend(f"{self.position_icon(p['lane'])} {p['lane'].upper()} · <@{p['user_id']}>" + (f" · {rating[p['user_id']]:.0f} MMR" if p["user_id"] in rating else "") for p in reservation["players"] if p["side"] == side)
-            embed = discord.Embed(title=_("Inhouse match #{id}").format(id=reservation["match_id"]), description="\n".join(lines), colour=discord.Colour.blurple())
-            panel = await thread.send(embed=embed, view=InhouseLobbyView(self))
+            embed, view = await self._inhouse_lobby_display(guild.id, reservation)
+            panel = await thread.send(embed=embed, view=view)
             try:
                 await self._identity_call(self.queues.set_lobby_message, guild.id, reservation_id, thread.id, panel.id)
             except Exception:
@@ -636,6 +831,51 @@ class InhouseIntegration:
                     log.warning("Could not disable unbound inhouse lobby panel")
                 raise
             return thread.id
+
+    async def _inhouse_lobby_display(self, guild_id, reservation):
+        rating = await self._identity_call(self.ratings.game_ratings, guild_id, reservation["match_id"])
+        if not rating:
+            rating = (await self._identity_call(self.ratings.matchmaking_snapshot, guild_id, reservation["queue_id"], [p["user_id"] for p in reservation["players"] if p["user_id"]]))["ratings"]
+        game = await self._identity_call(self.matches.get_match, guild_id, reservation["match_id"])
+        lines = []
+        for side in ("a", "b"):
+            lines.append(f"{'🔵' if side == game['blue_side'] else '🔴'} **{side.upper()}**")
+            lines.extend(f"{self.position_icon(p['lane'])} {p['lane'].upper()} · <@{p['user_id']}>" + (f" · {rating[p['user_id']]:.0f} MMR" if p["user_id"] in rating else "") for p in reservation["players"] if p["side"] == side)
+        state = game["result_state"]
+        descriptions = {
+            "none": "Partida en curso. Al terminar, declara el equipo ganador.",
+            "pending": f"Resultado propuesto: equipo {(game['proposed_winner'] or '?').upper()}. Debe confirmarlo el equipo contrario.",
+            "disputed": "Resultado en disputa. El equipo de moderación debe resolverlo.",
+            "confirmed": f"Resultado confirmado: gana el equipo {(game['winner'] or '?').upper()}.",
+            "void": "Partida anulada.",
+        }
+        lines.extend(("", descriptions.get(state, "Estado de resultado no disponible.")))
+        voice = await self._identity_call(self.voice.session, guild_id, reservation["match_id"])
+        if voice:
+            rooms = {room["side"]: room for room in voice["rooms"] if room["state"] == "active" and room["channel_id"]}
+            if rooms:
+                lines.append("\n🔊 " + " · ".join(f"Equipo {side.upper()}: <#{rooms[side]['channel_id']}>" for side in ('a', 'b') if side in rooms))
+        embed = discord.Embed(title=_("Inhouse match #{id}").format(id=reservation["match_id"]), description="\n".join(lines), colour=discord.Colour.blurple())
+        if reservation.get('lobby_info'):
+            embed.add_field(name="📋 Información para la partida", value=reservation['lobby_info'].replace('@', '@\u200b'), inline=False)
+        return embed, InhouseLobbyView(self, state)
+
+    async def _inhouse_refresh_lobby(self, guild, reservation_id):
+        try:
+            async with self._inhouse_lobby_locks[(guild.id, reservation_id)]:
+                reservation = await self._identity_call(self.queues.get_reservation, guild.id, reservation_id)
+                if not reservation["lobby_thread_id"] or not reservation["lobby_message_id"]:
+                    return False
+                thread = guild.get_thread(reservation["lobby_thread_id"])
+                if thread is None:
+                    thread = await guild.fetch_channel(reservation["lobby_thread_id"])
+                embed, view = await self._inhouse_lobby_display(guild.id, reservation)
+                message = await thread.fetch_message(reservation["lobby_message_id"])
+                await message.edit(embed=embed, view=view)
+                return True
+        except (discord.HTTPException, sqlite3.Error, QueueError, MatchError):
+            log.warning("Could not refresh inhouse lobby %s", reservation_id)
+            return False
 
     async def _inhouse_lobby_match(self, interaction):
         if interaction.guild is None or interaction.channel is None:
@@ -649,6 +889,7 @@ class InhouseIntegration:
         try:
             reservation = await self._inhouse_lobby_match(interaction)
             await self._identity_call(self.matches.report, interaction.guild.id, reservation["match_id"], interaction.user.id, winner, f"discord:{interaction.id}")
+            await self._inhouse_refresh_lobby(interaction.guild, reservation["id"])
             await interaction.channel.send(_("Side {side} is proposed as winner. The opposing side must confirm or dispute.").format(side=winner.upper()))
             await interaction.followup.send(_("Result proposed; awaiting the opposing side."), ephemeral=True)
         except (QueueError, MatchError, sqlite3.Error) as exc:
@@ -661,6 +902,7 @@ class InhouseIntegration:
             if not pending or pending["state"] != "pending":
                 raise MatchError("No result is awaiting confirmation")
             await self._identity_call(self.matches.respond, interaction.guild.id, reservation["match_id"], interaction.user.id, pending["report_id"], accept, f"discord:{interaction.id}")
+            await self._inhouse_refresh_lobby(interaction.guild, reservation["id"])
             message = _("Result confirmed.") if accept else _("Result disputed; staff must resolve it.")
             if accept:
                 await self._inhouse_announce_result(interaction.channel, reservation)

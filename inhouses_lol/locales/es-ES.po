@@ -11,6 +11,105 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Players must update their queue preferences before disabling this option"
+msgstr "Los jugadores deben actualizar sus preferencias de cola antes de desactivar esta opción"
+
+msgid "Secondary position is disabled for this queue"
+msgstr "La posición secundaria está desactivada en esta cola"
+
+msgid "Fill is disabled for this queue"
+msgstr "Fill está desactivado en esta cola"
+
+msgid "Duos are disabled for this queue"
+msgstr "Los dúos están desactivados en esta cola"
+
+msgid "Cannot change test mode during a ready check"
+msgstr "No puedes cambiar el modo de prueba mientras hay una confirmación activa"
+
+msgid "Cannot change this option during a ready check"
+msgstr "No puedes desactivar esta opción mientras hay una confirmación activa"
+
+msgid "Player is not waiting or in a ready check for this queue"
+msgstr "El jugador no está esperando ni tiene una confirmación pendiente en esta cola"
+
+msgid "MMR limits must be between 0 and 99999"
+msgstr "Los límites de MMR deben estar entre 0 y 99999"
+
+msgid "Minimum MMR cannot exceed maximum MMR"
+msgstr "El MMR mínimo no puede superar el máximo"
+
+msgid "MMR is unavailable for this queue"
+msgstr "El MMR no está disponible para esta cola"
+
+msgid "Your MMR does not meet this queue's requirements"
+msgstr "Tu MMR no cumple los requisitos de esta cola"
+
+msgid "Queue is outside its scheduled hours"
+msgstr "La cola está fuera de su horario"
+
+msgid "Discord roles are unavailable for this player"
+msgstr "No se pueden comprobar tus roles de Discord en este momento"
+
+msgid "You do not have the Discord roles required for these positions"
+msgstr "No tienes los roles de Discord requeridos para estas posiciones"
+
+msgid "Discord role not found in this server"
+msgstr "No se encuentra ese rol de Discord en este servidor"
+
+msgid "Lobby instructions must be at most 400 characters"
+msgstr "Las instrucciones del lobby pueden tener hasta 400 caracteres"
+
+msgid "Only match participants can use these lobby shortcuts"
+msgstr "Solo los participantes pueden usar estos accesos del lobby"
+
+msgid "Time zone is unavailable"
+msgstr "La zona horaria no está disponible en este servidor"
+
+msgid "Invalid schedule hours"
+msgstr "El horario no es válido"
+
+msgid "Select at least one valid weekday"
+msgstr "Selecciona al menos un día válido"
+
+msgid "Invalid season name"
+msgstr "El nombre de la temporada no es válido"
+
+msgid "A season is already active"
+msgstr "Ya hay una temporada activa"
+
+msgid "There is no active season"
+msgstr "No hay ninguna temporada activa"
+
+msgid "This season confirmation is outdated"
+msgstr "Esta confirmación de temporada ya no es válida"
+
+msgid "Season end precedes its start"
+msgstr "El cierre de la temporada no puede ser anterior a su inicio"
+
+msgid "Season not found"
+msgstr "No se encontró la temporada"
+
+msgid "Voice room does not match the pending request"
+msgstr "La sala de voz no coincide con la solicitud pendiente"
+
+msgid "Match not found"
+msgstr "No se encontró la partida"
+
+msgid "Team members are unavailable"
+msgstr "No se pudo encontrar a todos los integrantes del equipo"
+
+msgid "Voice room permissions are not private"
+msgstr "Los permisos de la sala de voz no son privados"
+
+msgid "Voice room permissions do not match the team"
+msgstr "Los permisos de la sala no corresponden al equipo"
+
+msgid "Voice channel is already assigned"
+msgstr "El canal de voz ya está asignado"
+
+msgid "Voice room is no longer awaiting verification"
+msgstr "La sala ya no está pendiente de verificación"
+
 msgid "Cannot delete a queue with active matches"
 msgstr "No puedes eliminar una cola con partidas activas"
 

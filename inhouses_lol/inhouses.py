@@ -31,6 +31,9 @@ from .rating_math import RatingRules, rate_match
 from .rating_store import RatingStore
 from .position_icons import PositionIcons
 from .match_schema import MatchSchema
+from .season_store import SeasonStore, SeasonError
+from .voice_store import VoiceStore, VoiceError
+from .voice_integration import VoiceIntegration
 from .arencup_store import ArenCupStore
 from .nan_store import NanStore
 from .nan_global import NanGlobalLedger
@@ -68,10 +71,102 @@ def _snapshot_digest(path):
     return digest.hexdigest()
 
 
+class PersonalRankingView(discord.ui.View):
+    def __init__(self, cog, guild_id, user_id, has_next=False, scope=0):
+        super().__init__(timeout=180)
+        self.cog, self.guild_id, self.user_id = cog, guild_id, user_id
+        self.scope = scope
+        self.page = 0
+        self.lock = asyncio.Lock()
+        self.previous.disabled = True
+        self.next.disabled = not has_next
+
+    async def interaction_check(self, interaction):
+        if interaction.guild and interaction.guild.id == self.guild_id and interaction.user.id == self.user_id:
+            return True
+        await interaction.response.send_message("Esta clasificación pertenece a otro jugador.", ephemeral=True)
+        return False
+
+    async def change_page(self, interaction, delta):
+        await interaction.response.defer()
+        async with self.lock:
+            page = max(0, self.page + delta)
+            try:
+                rows = await self.cog._identity_call(self.cog.ratings.leaderboard, self.guild_id, self.scope, 10, page * 10)
+                if page and not rows:
+                    await interaction.followup.send(content="No hay más páginas.", ephemeral=True)
+                    return
+                embed = await self.cog._inhouse_ranking_embed(self.guild_id, self.scope, page)
+                following = await self.cog._identity_call(self.cog.ratings.leaderboard, self.guild_id, self.scope, 1, (page + 1) * 10)
+                self.page = page
+                self.previous.disabled = page == 0
+                self.next.disabled = not bool(following)
+                await interaction.edit_original_response(embed=embed, view=self)
+            except (sqlite3.Error, discord.HTTPException):
+                await interaction.followup.send(content="No se pudo actualizar la clasificación.", ephemeral=True)
+
+    @discord.ui.button(label="Anterior", style=discord.ButtonStyle.secondary)
+    async def previous(self, interaction, button):
+        await self.change_page(interaction, -1)
+
+    @discord.ui.button(label="Siguiente", style=discord.ButtonStyle.secondary)
+    async def next(self, interaction, button):
+        await self.change_page(interaction, 1)
+
+
 class InhouseCenterView(discord.ui.View):
     def __init__(self, cog, user_id):
         super().__init__(timeout=180)
         self.cog, self.user_id = cog, user_id
+
+    async def interaction_check(self, interaction):
+        if interaction.user.id == self.user_id and interaction.guild is not None:
+            return True
+        await interaction.response.send_message("Este panel pertenece a otro jugador.", ephemeral=True)
+        return False
+
+    @discord.ui.button(label="Mi perfil", style=discord.ButtonStyle.primary)
+    async def profile(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        try:
+            embed = await self.cog._inhouse_profile_embed(interaction.guild.id, interaction.user)
+            await interaction.followup.send(embed=embed, ephemeral=True)
+        except (sqlite3.Error, ValueError):
+            await interaction.followup.send(content="No se pudo abrir tu perfil.", ephemeral=True)
+
+    @discord.ui.button(label="Clasificación", style=discord.ButtonStyle.secondary)
+    async def ranking(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        try:
+            embed = await self.cog._inhouse_ranking_embed(interaction.guild.id, 0, 0)
+            following = await self.cog._identity_call(self.cog.ratings.leaderboard, interaction.guild.id, 0, 1, 10)
+            view = PersonalRankingView(self.cog, interaction.guild.id, interaction.user.id, bool(following))
+            await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+        except (sqlite3.Error, ValueError):
+            await interaction.followup.send(content="No se pudo abrir la clasificación.", ephemeral=True)
+
+    @discord.ui.button(label="Mis partidas", style=discord.ButtonStyle.secondary)
+    async def active(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        try:
+            rows = await self.cog._identity_call(self.cog.queues.player_reservations, interaction.guild.id, interaction.user.id)
+            lines = [f"Partida #{row['match_id']} · <#{row['lobby_thread_id']}>" if row['lobby_thread_id'] else f"Confirmación #{row['id']} · pendiente" for row in rows[:20]]
+            await interaction.followup.send(content="\n".join(lines) or "No tienes partidas o confirmaciones activas.", ephemeral=True)
+        except sqlite3.Error:
+            await interaction.followup.send(content="No se pudieron consultar tus partidas.", ephemeral=True)
+
+    @discord.ui.button(label="Temporada", style=discord.ButtonStyle.secondary)
+    async def season(self, interaction, button):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        try:
+            seasons = await self.cog._identity_call(self.cog.seasons.list, interaction.guild.id)
+            if not seasons:
+                await interaction.followup.send(content="Todavía no hay temporadas.", ephemeral=True)
+                return
+            embed = await self.cog._inhouse_season_embed(interaction.guild.id, seasons[0], 0, 1)
+            await interaction.followup.send(embed=embed, ephemeral=True)
+        except (SeasonError, sqlite3.Error):
+            await interaction.followup.send(content="No se pudo consultar la temporada.", ephemeral=True)
 
     @discord.ui.button(label="Identidad Riot", style=discord.ButtonStyle.secondary)
     async def identity(self, interaction, button):
@@ -87,6 +182,37 @@ class InhouseCenterView(discord.ui.View):
             await interaction.followup.send(embed=profile_embed(profile), view=view, ephemeral=True)
         except (ValueError, sqlite3.Error):
             await interaction.followup.send("No se pudo abrir la identidad. Inténtalo de nuevo.", ephemeral=True)
+
+
+class CloseSeasonView(discord.ui.View):
+    def __init__(self, cog, guild_id, season_id, user_id):
+        super().__init__(timeout=60)
+        self.cog, self.guild_id, self.season_id, self.user_id = cog, guild_id, season_id, user_id
+
+    @discord.ui.button(label="Cerrar temporada", style=discord.ButtonStyle.danger)
+    async def confirm(self, interaction, button):
+        if not interaction.guild or interaction.guild.id != self.guild_id or interaction.user.id != self.user_id:
+            await interaction.response.send_message("Esta confirmación pertenece a otro administrador.", ephemeral=True)
+            return
+        if not (interaction.user.guild_permissions.manage_guild or await self.cog.bot.is_admin(interaction.user)):
+            await interaction.response.send_message("Ya no tienes permisos para administrar las temporadas.", ephemeral=True)
+            return
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        self.stop()
+        try:
+            await self.cog._identity_call(self.cog.seasons.close, self.guild_id, interaction.user.id, None, self.season_id)
+            await interaction.followup.send(content="Temporada cerrada. El MMR acumulado se conserva.", ephemeral=True)
+        except (SeasonError, sqlite3.Error) as exc:
+            message = _(str(exc)) if isinstance(exc, SeasonError) else "No se pudo cerrar la temporada."
+            await interaction.followup.send(content=message, ephemeral=True)
+
+    @discord.ui.button(label="Cancelar", style=discord.ButtonStyle.secondary)
+    async def decline(self, interaction, button):
+        if interaction.user.id != self.user_id:
+            await interaction.response.send_message("Esta confirmación pertenece a otro administrador.", ephemeral=True)
+            return
+        self.stop()
+        await interaction.response.edit_message(content="La temporada sigue activa.", view=None)
 
 
 class DeleteQueueView(discord.ui.View):
@@ -126,7 +252,7 @@ class DeleteQueueView(discord.ui.View):
 
 
 @cog_i18n(_)
-class Inhouses(InhouseIntegration, commands.Cog):
+class Inhouses(VoiceIntegration, InhouseIntegration, commands.Cog):
     """Colas, partidas internas, MMR y clasificaciones de League of Legends."""
     __author__ = "Killerbite95"
     __version__ = "0.1.0"
@@ -141,7 +267,9 @@ class Inhouses(InhouseIntegration, commands.Cog):
         self.moderation = ModerationStore(path, QueueStore._cancel_reservation)
         self.ratings = RatingStore(path, RatingRules, rate_match)
         self.matches = MatchStore(path, self.ratings)
-        self.queues = QueueStore(path, MatchStore.create_inhouse_in_transaction, self.ratings, self.moderation)
+        self.seasons = SeasonStore(path)
+        self.voice = VoiceStore(path)
+        self.queues = QueueStore(path, MatchStore.create_inhouse_in_transaction, self.ratings, self.moderation, self.seasons, self.voice)
         self.arencup_store = ArenCupStore(path)
         self.nan_store = NanStore(path)
         self.nan_global = NanGlobalLedger(cog_data_path(raw_name="InhousesGlobal") / "nan_global.sqlite3")
@@ -152,6 +280,9 @@ class Inhouses(InhouseIntegration, commands.Cog):
         self._inhouse_ready_locks = defaultdict(asyncio.Lock)
         self._inhouse_board_locks = defaultdict(asyncio.Lock)
         self._inhouse_result_locks = defaultdict(asyncio.Lock)
+        self._voice_locks = defaultdict(asyncio.Lock)
+        self._voice_tasks = {}
+        self._schedule_states = {}
         self.position_icons = PositionIcons()
         self._views = []
         self._identity_views = weakref.WeakSet()
@@ -160,7 +291,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
         self._icon_task = None
 
     async def cog_load(self):
-        for store in (self.identity, self.schema, self.queues, self.ratings, self.moderation, self.arencup_store, self.nan_store, self.nan_global):
+        for store in (self.identity, self.schema, self.queues, self.ratings, self.moderation, self.seasons, self.voice, self.arencup_store, self.nan_store, self.nan_global):
             await self._identity_call(store.initialize)
         source = cog_data_path(raw_name="ScrimsLoL") / "identities.sqlite3"
         existing_key = await self._identity_call(imported_ledger_key, self.identity.path)
@@ -190,6 +321,8 @@ class Inhouses(InhouseIntegration, commands.Cog):
         for task in (self._recovery_task, self._icon_task):
             if task:
                 task.cancel()
+        for task in list(self._voice_tasks.values()):
+            task.cancel()
         for view in self._views:
             view.stop()
         self._views.clear()
@@ -198,6 +331,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
         self._identity_views.clear()
 
     async def red_delete_data_for_user(self, *, requester, user_id):
+        await self._voice_revoke_user(user_id)
         # Operations use independent short-lived connections and preserve the
         # existing anonymous competitive history as defined by each store.
         for store in (self.nan_store, self.arencup_store, self.queues, self.ratings,
@@ -207,7 +341,16 @@ class Inhouses(InhouseIntegration, commands.Cog):
     async def _load_position_icons(self):
         await self.bot.wait_until_ready()
         while True:
+            previous = {lane: str(self.position_icon(lane)) for lane in ("top", "jungle", "mid", "adc", "support", "fill")}
             await self.position_icons.refresh(self.bot)
+            current = {lane: str(self.position_icon(lane)) for lane in previous}
+            if current != previous:
+                for guild in self.bot.guilds:
+                    try:
+                        for queue in await self._identity_call(self.queues.list_queues, guild.id):
+                            await self._refresh_inhouse_queue(guild, queue["id"])
+                    except (QueueError, sqlite3.Error, discord.HTTPException):
+                        log.warning("Could not refresh queue icons in guild %s", guild.id)
             await asyncio.sleep(600)
 
     def position_icon(self, lane):
@@ -258,6 +401,14 @@ class Inhouses(InhouseIntegration, commands.Cog):
                         await self._inhouse_publish_ready(guild, item["id"])
                 for guild in self.bot.guilds:
                     await self._inhouse_recover_dirty_results(guild)
+                    for item in await self._identity_call(self.voice.work_items, guild.id):
+                        self._schedule_voice(guild, item["game_id"])
+                    states = await self._identity_call(self.queues.scheduled_states, guild.id)
+                    previous = self._schedule_states.get(guild.id, {})
+                    for queue_id, is_open in states.items():
+                        if queue_id in previous and previous[queue_id] != is_open:
+                            await self._refresh_inhouse_queue(guild, queue_id)
+                    self._schedule_states[guild.id] = states
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
@@ -312,16 +463,16 @@ class Inhouses(InhouseIntegration, commands.Cog):
         queues = await self._identity_call(self.queues.list_queues, guild.id)
         active = await self._identity_call(self.matches.active_count, guild.id)
         source = '<div><h3>Inhouses</h3><p>Colas abiertas: {{ open_queues|e }} · Partidas activas: {{ active|e }}</p><p>El MMR y las clasificaciones están disponibles en Discord.</p></div>'
-        return {"status": 0, "web_content": {"source": source, "open_queues": sum(bool(q["enabled"]) for q in queues), "active": active}}
+        return {"status": 0, "web_content": {"source": source, "open_queues": sum(bool(q["enabled"] and q["schedule_open"]) for q in queues), "active": active}}
 
-    @commands.hybrid_group(name="inhouse")
+    @commands.hybrid_group(name="inhouse", autohelp=False)
     async def inhouse(self, ctx: commands.Context) -> None:
         """Consulta y juega partidas Inhouse de League of Legends."""
         if ctx.invoked_subcommand is None:
             guild = await self._require_guild(ctx)
             if guild is None:
                 return
-            queues = [q for q in await self._identity_call(self.queues.list_queues, guild.id) if q["enabled"]]
+            queues = [q for q in await self._identity_call(self.queues.list_queues, guild.id) if q["enabled"] and q["schedule_open"]]
             links = []
             for item in queues[:10]:
                 name = discord.utils.escape_markdown(item["name"])
@@ -331,7 +482,8 @@ class Inhouses(InhouseIntegration, commands.Cog):
                 else:
                     links.append(name)
             embed = discord.Embed(title="Inhouses", description="Elige una cola para apuntarte.\n" + ("\n".join(links) or "No hay colas disponibles."), colour=COLOR_TEAM)
-            embed.add_field(name="Tu progreso", value="Usa `/inhouse profile`, `/inhouse ranking` o `/inhouse active`.", inline=False)
+            embed.add_field(name="🎮 Cómo jugar", value="Elige tu posición en la cola y confirma cuando estén los diez jugadores. Al terminar, declara el ganador en el lobby.", inline=False)
+            embed.add_field(name="🏆 Tu progreso", value="Consulta tu perfil, la clasificación, la temporada y tus partidas con los botones.", inline=False)
             await self._reply(ctx, embed=embed, view=InhouseCenterView(self, ctx.author.id))
 
     @commands.group(name="inhouseset")
@@ -355,6 +507,22 @@ class Inhouses(InhouseIntegration, commands.Cog):
         except (QueueError, sqlite3.Error, discord.HTTPException):
             log.exception("Could not create inhouse queue")
             await self._reply(ctx, _("Could not create the queue. Check permissions."))
+
+    @inhouseset.command(name="wizard")
+    async def inhouse_wizard(self, ctx: commands.Context, channel: Optional[discord.TextChannel] = None) -> None:
+        """Abre el asistente de creación de una cola."""
+        guild = await self._require_guild(ctx)
+        if guild is None:
+            return
+        if not (ctx.author.guild_permissions.manage_guild or await self.bot.is_admin(ctx.author)):
+            await self._reply(ctx, _("Only admins can manage queues."))
+            return
+        target = channel or ctx.channel
+        description = ("Configura el nombre de la cola, el tiempo de confirmación y el modo de prueba. "
+                       "Podrás revisar los valores antes de crearla.")
+        embed = discord.Embed(title="⚙️ Crear cola de Inhouses", description=description, colour=COLOR_TEAM)
+        embed.add_field(name="Canal de la cola", value=target.mention, inline=False)
+        await self._reply(ctx, embed=embed, view=SetupView(self, guild.id, target.id, ctx.author.id), keep=True)
 
     @inhouseset.command(name="delete")
     async def inhouse_delete(self, ctx: commands.Context, queue_id: int) -> None:
@@ -383,9 +551,130 @@ class Inhouses(InhouseIntegration, commands.Cog):
             await self._reply(ctx, _("Only admins can manage queues."))
             return
         queues = await self._identity_call(self.queues.list_queues, guild.id)
-        lines = [f"#{q['id']} · {discord.utils.escape_markdown(q['name'])} · <#{q['channel_id']}> · {'Abierta' if q['enabled'] else 'Cerrada'}" for q in queues]
+        lines = [f"#{q['id']} · {discord.utils.escape_markdown(q['name'])} · <#{q['channel_id']}> · {('Abierta' if q['schedule_open'] else 'Fuera de horario') if q['enabled'] else 'Cerrada'}" for q in queues]
         for offset in range(0, max(1, len(lines)), 20):
             await self._reply(ctx, embed=discord.Embed(title="Colas de Inhouses", description="\n".join(lines[offset:offset + 20]) or "No hay colas.", colour=COLOR_TEAM), keep=True)
+
+    @inhouseset.command(name="season_start")
+    async def inhouse_season_start(self, ctx: commands.Context, *, name: str) -> None:
+        """Inicia una temporada conservando el MMR existente."""
+        guild = await self._require_guild(ctx)
+        if guild is None:
+            return
+        if not (ctx.author.guild_permissions.manage_guild or await self.bot.is_admin(ctx.author)):
+            await self._reply(ctx, _("Only admins can manage queues."))
+            return
+        try:
+            season_id = await self._identity_call(self.seasons.start, guild.id, name, ctx.author.id)
+            await self._reply(ctx, f"Temporada #{season_id} iniciada. El MMR acumulado se mantiene; solo cuentan partidas iniciadas desde ahora.")
+        except (SeasonError, sqlite3.Error) as exc:
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, SeasonError) else "No se pudo iniciar la temporada.")
+
+    @inhouseset.command(name="voice")
+    async def inhouse_voice(self, ctx: commands.Context, category: discord.CategoryChannel, waiting: Optional[discord.VoiceChannel] = None) -> None:
+        """Activa salas privadas por equipo y configura una sala de espera opcional."""
+        guild = await self._require_guild(ctx)
+        if guild is None:
+            return
+        if not (ctx.author.guild_permissions.manage_guild or await self.bot.is_admin(ctx.author)):
+            await self._reply(ctx, _("Only admins can manage queues."))
+            return
+        if category.guild.id != guild.id or (waiting and waiting.guild.id != guild.id):
+            await self._reply(ctx, "Elige canales de este servidor.")
+            return
+        if not getattr(getattr(self.bot, "intents", None), "voice_states", False):
+            await self._reply(ctx, "La integración necesita el intent de estados de voz del bot.")
+            return
+        try:
+            await self._identity_call(self.voice.configure, guild.id, True, category.id, waiting.id if waiting else None, ctx.author.id)
+            await self._reply(ctx, "Voz configurada para partidas futuras. Solo se moverá automáticamente a quienes estén en la sala de espera indicada.")
+        except (VoiceError, sqlite3.Error):
+            await self._reply(ctx, "No se pudo guardar la configuración de voz.")
+
+    @inhouseset.command(name="voiceoff")
+    async def inhouse_voice_off(self, ctx: commands.Context) -> None:
+        """Desactiva la creación de salas para partidas futuras."""
+        guild = await self._require_guild(ctx)
+        if guild is None:
+            return
+        if not (ctx.author.guild_permissions.manage_guild or await self.bot.is_admin(ctx.author)):
+            await self._reply(ctx, _("Only admins can manage queues."))
+            return
+        try:
+            config = await self._identity_call(self.voice.config, guild.id)
+            await self._identity_call(self.voice.configure, guild.id, False, config['category_id'] if config else None, config['waiting_id'] if config else None, ctx.author.id)
+            await self._reply(ctx, "La creación de salas de voz está desactivada. Las salas existentes se gestionarán al finalizar sus partidas.")
+        except (VoiceError, sqlite3.Error):
+            await self._reply(ctx, "No se pudo guardar la configuración de voz.")
+
+    @inhouseset.command(name="voicestatus")
+    async def inhouse_voice_status(self, ctx: commands.Context) -> None:
+        """Consulta las creaciones de voz que requieren revisión."""
+        guild = await self._require_guild(ctx)
+        if guild is None:
+            return
+        if not (ctx.author.guild_permissions.manage_guild or await self.bot.is_admin(ctx.author)):
+            await self._reply(ctx, _("Only admins can manage queues."))
+            return
+        issues = await self._identity_call(self.voice.issues, guild.id)
+        lines = [f"Partida #{item['game_id']} · equipo {item['side'].upper()} · `{item['name']}`" for item in issues[:20]]
+        text = "No hay creaciones de voz pendientes de revisión." if not lines else "Discord no confirmó estas creaciones; comprueba la categoría antes de actuar:\n" + "\n".join(lines)
+        await self._reply(ctx, text, keep=True)
+
+    @inhouseset.command(name="voicebind")
+    async def inhouse_voice_bind(self, ctx: commands.Context, game_id: int, side: str, channel: discord.VoiceChannel) -> None:
+        """Vincula una sala incierta tras comprobar su identidad y permisos."""
+        guild = await self._require_guild(ctx)
+        if guild is None:
+            return
+        if not (ctx.author.guild_permissions.manage_guild or await self.bot.is_admin(ctx.author)):
+            await self._reply(ctx, _("Only admins can manage queues."))
+            return
+        side = side.casefold()
+        try:
+            session = await self._identity_call(self.voice.session, guild.id, game_id)
+            room = next((item for item in session['rooms'] if item['side'] == side and item['state'] in ('creating', 'uncertain')), None) if session else None
+            if not room or channel.guild.id != guild.id or channel.name != room['name'] or channel.category_id != session['category_id']:
+                raise VoiceError("Voice room does not match the pending request")
+            reservation = await self._identity_call(self.queues.reservation_by_match, guild.id, game_id)
+            if not reservation:
+                raise VoiceError("Match not found")
+            full = await self._identity_call(self.queues.get_reservation, guild.id, reservation['id'])
+            members = [guild.get_member(player['user_id']) for player in full['players'] if player['side'] == side and player['user_id']]
+            if len(members) != 5 or any(member is None for member in members):
+                raise VoiceError("Team members are unavailable")
+            default = channel.overwrites_for(guild.default_role)
+            if default.view_channel is not False or default.connect is not False:
+                raise VoiceError("Voice room permissions are not private")
+            for member in members:
+                overwrite = channel.overwrites_for(member)
+                if overwrite.view_channel is not True or overwrite.connect is not True:
+                    raise VoiceError("Voice room permissions do not match the team")
+            allowed = {guild.default_role.id, guild.me.id, *(member.id for member in members)}
+            if any(target.id not in allowed and (overwrite.view_channel is True or overwrite.connect is True) for target, overwrite in channel.overwrites.items()):
+                raise VoiceError("Voice room permissions are not private")
+            await self._identity_call(self.voice.bind_verified, guild.id, game_id, side, room['name'], channel.id, ctx.author.id)
+            self._schedule_voice(guild, game_id)
+            await self._reply(ctx, "Sala verificada y vinculada. El bot continuará su recuperación.")
+        except (VoiceError, sqlite3.Error) as exc:
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, VoiceError) else "No se pudo vincular la sala.")
+
+    @inhouseset.command(name="season_end")
+    async def inhouse_season_end(self, ctx: commands.Context) -> None:
+        """Solicita confirmación para cerrar la temporada activa."""
+        guild = await self._require_guild(ctx)
+        if guild is None:
+            return
+        if not (ctx.author.guild_permissions.manage_guild or await self.bot.is_admin(ctx.author)):
+            await self._reply(ctx, _("Only admins can manage queues."))
+            return
+        seasons = await self._identity_call(self.seasons.list, guild.id)
+        current = next((season for season in seasons if season["status"] == "active"), None)
+        if current is None:
+            await self._reply(ctx, _("There is no active season"))
+            return
+        name = discord.utils.escape_markdown(current["name"])
+        await self._reply(ctx, f"¿Cerrar la temporada #{current['id']} · {name}? El MMR se conservará.", view=CloseSeasonView(self, guild.id, current["id"], ctx.author.id), keep=True)
 
     @inhouse.command(name="list")
     async def inhouse_list(self, ctx: commands.Context) -> None:
@@ -393,7 +682,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
         guild = await self._require_guild(ctx)
         if guild is None:
             return
-        queues = [q for q in await self._identity_call(self.queues.list_queues, guild.id) if q["enabled"]]
+        queues = [q for q in await self._identity_call(self.queues.list_queues, guild.id) if q["enabled"] and q["schedule_open"]]
         lines = []
         for item in queues[:25]:
             name = discord.utils.escape_markdown(item["name"])
@@ -414,8 +703,10 @@ class Inhouses(InhouseIntegration, commands.Cog):
         try:
             queue_id = queue_id or await self._identity_call(self.queues.queue_by_channel, guild.id, ctx.channel.id)
             primary = primary.casefold()
+            roles = getattr(ctx.author, 'roles', None)
             await self._identity_call(self.queues.join, guild.id, queue_id, ctx.author.id, None if primary == "fill" else primary,
-                                      secondary.casefold() if secondary else None, fill or primary == "fill")
+                                      secondary.casefold() if secondary else None, fill or primary == "fill", None, False,
+                                      tuple(role.id for role in roles) if roles is not None else None)
             await self._refresh_inhouse_queue(guild, queue_id)
             await self._inhouse_try_reserve(guild, queue_id)
             await self._reply(ctx, _("Queue preferences saved."))
@@ -495,7 +786,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouseset.command(name="dequeue")
     async def inhouse_dequeue(self, ctx: commands.Context, queue_id: int, member: discord.Member) -> None:
-        """Moderación: retira de una cola a un jugador en espera."""
+        """Retira a un jugador de la cola o de una confirmación pendiente."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -503,9 +794,11 @@ class Inhouses(InhouseIntegration, commands.Cog):
             await self._reply(ctx, _("Only admins can manage queues."))
             return
         try:
-            await self._identity_call(self.queues.leave, guild.id, queue_id, member.id)
-            await self._refresh_inhouse_queue(guild, queue_id)
-            await self._reply(ctx, _("Player removed from queue."))
+            failures = await self._inhouse_remove_player(guild, queue_id, member.id, ctx.author.id)
+            message = _("Player removed from queue.")
+            if failures:
+                message += " No se pudieron actualizar algunos mensajes de Discord."
+            await self._reply(ctx, message)
         except (QueueError, sqlite3.Error) as exc:
             await self._reply(ctx, _(str(exc)) if isinstance(exc, QueueError) else _("Could not update the queue."))
 
@@ -569,10 +862,19 @@ class Inhouses(InhouseIntegration, commands.Cog):
         guild = await self._require_guild(ctx)
         if guild is None:
             return
-        rows = await self._identity_call(self.matches.player_history, guild.id, ctx.author.id, "inhouse")
+        embed = await self._inhouse_history_embed(guild.id, ctx.author.id)
+        await self._reply(ctx, embed=embed)
+
+    async def _inhouse_history_embed(self, guild_id, user_id):
+        rows = await self._identity_call(self.matches.player_history, guild_id, user_id, "inhouse")
         lines = []
         for row in rows[:20]:
-            line = f"#{row['id']} · {row['status']} · {row['side'].upper()}"
+            state = row['result_state']
+            if state == 'confirmed':
+                result = 'Victoria' if row['winner'] == row['side'] else 'Derrota'
+            else:
+                result = {'none': 'En curso', 'pending': 'Resultado pendiente', 'disputed': 'En disputa', 'void': 'Anulada'}.get(state, 'Estado desconocido')
+            line = f"#{row['id']} · {result} · {self.position_icon(row['lane'])} {row['lane'].upper()}"
             count, kills, deaths, assists = _known_kda([row])
             if count:
                 line += f" · {kills}/{deaths}/{assists}"
@@ -580,7 +882,32 @@ class Inhouses(InhouseIntegration, commands.Cog):
                 duration = row["duration_seconds"]
                 line += f" · {duration // 60}:{duration % 60:02d}"
             lines.append(line)
-        await self._reply(ctx, embed=discord.Embed(title=_("Inhouse history"), description="\n".join(lines) or "—", colour=COLOR_TEAM))
+        return discord.Embed(title=_("Inhouse history"), description="\n".join(lines) or "—", colour=COLOR_TEAM)
+
+    async def inhouse_lobby_shortcut(self, interaction, action):
+        try:
+            reservation = await self._inhouse_lobby_match(interaction)
+            if interaction.user.id not in [p['user_id'] for p in reservation['players']]:
+                raise QueueError("Only match participants can use these lobby shortcuts")
+            scope = reservation['rating_scope_id'] if reservation['rating_scope_id'] is not None else 0
+            if action == 'profile':
+                embed = await self._inhouse_profile_embed(interaction.guild.id, interaction.user, scope)
+                await interaction.followup.send(embed=embed, ephemeral=True)
+            elif action == 'history':
+                embed = await self._inhouse_history_embed(interaction.guild.id, interaction.user.id)
+                await interaction.followup.send(embed=embed, ephemeral=True)
+            elif action == 'ranking':
+                embed = await self._inhouse_ranking_embed(interaction.guild.id, scope, 0)
+                following = await self._identity_call(self.ratings.leaderboard, interaction.guild.id, scope, 1, 10)
+                view = PersonalRankingView(self, interaction.guild.id, interaction.user.id, bool(following), scope)
+                await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+            else:
+                raise QueueError("Unknown lobby action")
+        except QueueError as exc:
+            await interaction.followup.send(content=_(str(exc)), ephemeral=True)
+        except (sqlite3.Error, ValueError, discord.HTTPException):
+            log.warning("Could not open inhouse lobby shortcut")
+            await interaction.followup.send(content="No se pudo abrir esta información. Inténtalo de nuevo.", ephemeral=True)
 
     @inhouse.command(name="profile")
     async def inhouse_profile(self, ctx: commands.Context, member: Optional[discord.Member] = None, scope: int = 0, page: int = 1) -> None:
@@ -589,7 +916,11 @@ class Inhouses(InhouseIntegration, commands.Cog):
         if guild is None:
             return
         member = member or ctx.author
-        profile = await self._identity_call(self.ratings.profile, guild.id, member.id, scope, max(0, page - 1))
+        embed = await self._inhouse_profile_embed(guild.id, member, scope, page)
+        await self._reply(ctx, embed=embed)
+
+    async def _inhouse_profile_embed(self, guild_id, member, scope=0, page=1):
+        profile = await self._identity_call(self.ratings.profile, guild_id, member.id, scope, max(0, page - 1))
         embed = discord.Embed(title=_("Inhouse profile · {name}").format(name=member.display_name), colour=COLOR_TEAM)
         if not profile:
             embed.description = _("No competitive games yet.")
@@ -598,12 +929,12 @@ class Inhouses(InhouseIntegration, commands.Cog):
             embed.description = _("**{rating:.0f} MMR** · {games} games\n{wins} wins · {losses} losses · {rate:.1f}% win rate\nStreak: {streak:+d}").format(**profile, rate=rate)
             lines = [f"#{row['game_id']} · {row['delta']:+.1f} → {row['after']:.0f}" for row in profile["history"][:10]]
             embed.add_field(name=_("Recent rating changes"), value="\n".join(lines) or "—", inline=False)
-        rows = await self._identity_call(self.matches.player_history, guild.id, member.id, "inhouse")
+        rows = await self._identity_call(self.matches.player_history, guild_id, member.id, "inhouse")
         count, kills, deaths, assists = _known_kda(rows)
         if count:
             embed.add_field(name=_("Available statistics · all Inhouses"), value=_("{count} games · K/D/A {kills}/{deaths}/{assists}").format(count=count, kills=kills, deaths=deaths, assists=assists), inline=False)
         embed.set_footer(text=_("Scope {scope} · Page {page}").format(scope=scope, page=max(1, page)))
-        await self._reply(ctx, embed=embed)
+        return embed
 
     @inhouse.command(name="ranking")
     async def inhouse_ranking(self, ctx: commands.Context, page: int = 1, scope: int = 0) -> None:
@@ -612,6 +943,48 @@ class Inhouses(InhouseIntegration, commands.Cog):
         if guild is None:
             return
         await self._reply(ctx, embed=await self._inhouse_ranking_embed(guild.id, scope, max(0, page - 1)))
+
+    @inhouse.command(name="seasons")
+    async def inhouse_seasons(self, ctx: commands.Context) -> None:
+        """Muestra las temporadas de Inhouses del servidor."""
+        guild = await self._require_guild(ctx)
+        if guild is None:
+            return
+        await ctx.defer(ephemeral=True)
+        seasons = await self._identity_call(self.seasons.list, guild.id)
+        lines = [f"#{season['id']} · {discord.utils.escape_markdown(season['name'])} · {'Activa' if season['status'] == 'active' else 'Cerrada'} · <t:{season['started_at']}:d>" for season in seasons[:25]]
+        await self._reply(ctx, embed=discord.Embed(title="🏆 Temporadas de Inhouses", description="\n".join(lines) or "Todavía no hay temporadas.", colour=COLOR_TEAM))
+
+    @inhouse.command(name="season")
+    async def inhouse_season(self, ctx: commands.Context, season_id: Optional[int] = None, scope: int = 0, page: int = 1) -> None:
+        """Muestra la clasificación de una temporada."""
+        guild = await self._require_guild(ctx)
+        if guild is None:
+            return
+        await ctx.defer(ephemeral=True)
+        try:
+            if season_id is None:
+                seasons = await self._identity_call(self.seasons.list, guild.id)
+                if not seasons:
+                    raise SeasonError("Season not found")
+                season_id = seasons[0]["id"]
+            season = await self._identity_call(self.seasons.get, guild.id, season_id)
+            page = max(1, page)
+            embed = await self._inhouse_season_embed(guild.id, season, scope, page)
+            await self._reply(ctx, embed=embed)
+        except (SeasonError, sqlite3.Error) as exc:
+            await self._reply(ctx, _(str(exc)) if isinstance(exc, SeasonError) else "No se pudo consultar la temporada.")
+
+    async def _inhouse_season_embed(self, guild_id, season, scope=0, page=1):
+        rows = await self._identity_call(self.seasons.leaderboard, guild_id, season['id'], scope, 10, (page - 1) * 10)
+        lines = []
+        for index, row in enumerate(rows, start=(page - 1) * 10 + 1):
+            rate = 100 * row["wins"] / row["games"]
+            lines.append(f"**#{index}** <@{row['user_id']}> · **{row['rating']:.0f} MMR**\n{row['wins']}V / {row['losses']}D · {rate:.0f}%")
+        title = f"🏆 {discord.utils.escape_markdown(season['name'])} · #{season['id']}"
+        embed = discord.Embed(title=title, description="\n\n".join(lines) or "Todavía no hay partidas competitivas confirmadas.", colour=COLOR_TEAM)
+        embed.set_footer(text=f"Ámbito {scope} · Página {page} · {'Activa' if season['status'] == 'active' else 'Cerrada'}")
+        return embed
 
     @inhouseset.command(name="ranking_post")
     async def inhouse_ranking_post(self, ctx: commands.Context, scope: int = 0, channel: Optional[discord.TextChannel] = None) -> None:
@@ -725,6 +1098,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
         try:
             reservation = await self._inhouse_lobby_match(ctx)
             await self._identity_call(self.matches.report, ctx.guild.id, reservation["match_id"], ctx.author.id, winner.casefold())
+            await self._inhouse_refresh_lobby(ctx.guild, reservation["id"])
             await ctx.channel.send(_("Side {side} is proposed as winner. The opposing side must confirm or dispute.").format(side=winner.upper()))
             await self._reply(ctx, _("Result proposed; awaiting the opposing side."))
         except (QueueError, MatchError, sqlite3.Error) as exc:
@@ -740,6 +1114,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
             if not pending or pending["state"] != "pending":
                 raise MatchError("No result is awaiting confirmation")
             await self._identity_call(self.matches.respond, ctx.guild.id, reservation["match_id"], ctx.author.id, pending["report_id"], accept)
+            await self._inhouse_refresh_lobby(ctx.guild, reservation["id"])
             message = _("Result confirmed.") if accept else _("Result disputed; staff must resolve it.")
             if accept:
                 await self._inhouse_announce_result(ctx.channel, reservation)
@@ -802,6 +1177,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
             if game["mode"] != "inhouse":
                 raise MatchError("Game not found")
             await self._identity_call(self.matches.staff_void, guild.id, game_id, ctx.author.id, reason)
+            self._schedule_voice(guild, game_id)
             try:
                 failures = await self._inhouse_refresh_corrected_result(guild, game_id)
                 if failures:
@@ -827,6 +1203,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
             if game["mode"] != "inhouse":
                 raise MatchError("Game not found")
             await self._identity_call(self.matches.staff_result, guild.id, game_id, ctx.author.id, winner.casefold(), reason)
+            self._schedule_voice(guild, game_id)
             try:
                 failures = await self._inhouse_refresh_corrected_result(guild, game_id)
                 if failures:

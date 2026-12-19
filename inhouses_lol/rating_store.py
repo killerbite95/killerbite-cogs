@@ -109,7 +109,7 @@ class RatingStore:
 
     def set_queue_scope(self, guild_id, queue_id, independent, actor_id=None):
         with self.transaction() as db:
-            if not db.execute("SELECT 1 FROM inhouse_queues WHERE guild_id=? AND id=?", (guild_id, queue_id)).fetchone():
+            if not db.execute("SELECT 1 FROM inhouse_queues WHERE guild_id=? AND id=? AND deleted=0", (guild_id, queue_id)).fetchone():
                 raise ValueError("Queue not found")
             scope = queue_id if independent else 0
             self._rules(db, guild_id, scope)

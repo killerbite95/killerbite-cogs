@@ -16,7 +16,7 @@ class FakeItem:
 class FakeView:
     def __init__(self, **kwargs):
         self.children = []
-        for name in ("previous", "next", "accounts", "add", "rename", "primary", "retire", "add_alias", "remove_alias", "show_history", "accept", "start", "result", "again", "decline", "lineup", "save", "join", "leave", "side_a", "side_b", "finish", "confirm", "dispute", "configure", "fill", "submit", "duo", "disband", "ready", "winner_a", "winner_b"):
+        for name in ("previous", "next", "accounts", "add", "rename", "primary", "retire", "add_alias", "remove_alias", "show_history", "accept", "start", "result", "again", "decline", "lineup", "save", "join", "leave", "side_a", "side_b", "finish", "confirm", "dispute", "configure", "fill", "submit", "duo", "disband", "ready", "winner_a", "winner_b", "top", "jungle", "mid", "adc", "support", "manage", "toggle_queue", "toggle_scope", "toggle_test", "ready_timeout", "toggle_duo", "toggle_fill", "toggle_secondary", "role_previous", "role_next", "role_clear"):
             if hasattr(type(self), name):
                 setattr(self, name, FakeItem(disabled=False))
 
