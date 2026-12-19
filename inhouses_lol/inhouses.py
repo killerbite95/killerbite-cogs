@@ -337,8 +337,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
     @commands.group(name="inhouseset")
     async def inhouseset(self, ctx: commands.Context) -> None:
         """Administra la configuración y moderación de Inhouses."""
-        if ctx.invoked_subcommand is None:
-            await ctx.send_help()
+        pass
 
     @inhouseset.command(name="setup")
     async def inhouse_setup(self, ctx: commands.Context, name: str, channel: Optional[discord.TextChannel] = None) -> None:

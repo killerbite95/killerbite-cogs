@@ -388,6 +388,20 @@ class CogTests(unittest.IsolatedAsyncioTestCase):
         for name in ('list', 'join', 'leave', 'ready', 'profile', 'ranking', 'result', 'decision'):
             self.assertEqual(found['inhouse_' + name], 'inhouse')
 
+    async def test_inhouseset_relies_on_red_autohelp_once(self):
+        await self.package.setup(self.bot)
+        ctx = SimpleNamespace(invoked_subcommand=None, send_help=AsyncMock())
+        # Red's Group invokes the callback and then sends automatic help.
+        await self.cog.inhouseset(ctx)
+        await ctx.send_help()
+        ctx.send_help.assert_awaited_once()
+
+    async def test_inhouseset_does_not_send_help_for_subcommands(self):
+        await self.package.setup(self.bot)
+        ctx = SimpleNamespace(invoked_subcommand=object(), send_help=AsyncMock())
+        await self.cog.inhouseset(ctx)
+        ctx.send_help.assert_not_awaited()
+
     async def test_match_flow_and_mmr_survive_restart(self):
         await self.package.setup(self.bot)
         qid = self.cog.queues.create_queue(1, "Test", 10)
