@@ -139,13 +139,15 @@ class DuoSelectView(discord.ui.View):
 
 
 class QueueView(discord.ui.View):
-    def __init__(self, cog):
+    def __init__(self, cog, enabled=True):
         super().__init__(timeout=None)
         self.cog = cog
         self.join.label = _("Join / change positions")
         self.leave.label = _("Leave queue")
         self.duo.label = _("Invite duo")
         self.disband.label = _("Leave duo")
+        self.join.disabled = not enabled
+        self.duo.disabled = not enabled
 
     @discord.ui.button(label="Join / change positions", style=discord.ButtonStyle.success, custom_id="inhouse:join")
     async def join(self, interaction, button):

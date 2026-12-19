@@ -89,6 +89,42 @@ class InhouseCenterView(discord.ui.View):
             await interaction.followup.send("No se pudo abrir la identidad. Inténtalo de nuevo.", ephemeral=True)
 
 
+class DeleteQueueView(discord.ui.View):
+    def __init__(self, cog, guild_id, queue_id, user_id):
+        super().__init__(timeout=60)
+        self.cog, self.guild_id, self.queue_id, self.user_id = cog, guild_id, queue_id, user_id
+
+    @discord.ui.button(label="Confirmar eliminación", style=discord.ButtonStyle.danger)
+    async def confirm(self, interaction, button):
+        if not interaction.guild or interaction.guild.id != self.guild_id or interaction.user.id != self.user_id:
+            await interaction.response.send_message("Esta confirmación pertenece a otro administrador.", ephemeral=True)
+            return
+        if not (interaction.user.guild_permissions.manage_guild or await self.cog.bot.is_admin(interaction.user)):
+            await interaction.response.send_message("Ya no tienes permisos para administrar las colas.", ephemeral=True)
+            return
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        self.stop()
+        try:
+            failures = await self.cog._inhouse_delete_queue(interaction.guild, self.queue_id, interaction.user.id)
+            message = "Cola eliminada. Se conserva el historial competitivo."
+            if failures:
+                message += " No se pudieron actualizar algunos mensajes de Discord; revisa los permisos."
+            await interaction.followup.send(content=message, ephemeral=True)
+        except QueueError as exc:
+            await interaction.followup.send(content=_(str(exc)), ephemeral=True)
+        except sqlite3.Error:
+            log.exception("Could not delete inhouse queue %s", self.queue_id)
+            await interaction.followup.send(content="No se pudo eliminar la cola. Inténtalo de nuevo.", ephemeral=True)
+
+    @discord.ui.button(label="Cancelar", style=discord.ButtonStyle.secondary)
+    async def decline(self, interaction, button):
+        if interaction.user.id != self.user_id:
+            await interaction.response.send_message("Esta confirmación pertenece a otro administrador.", ephemeral=True)
+            return
+        self.stop()
+        await interaction.response.edit_message(content="Eliminación cancelada.", view=None)
+
+
 @cog_i18n(_)
 class Inhouses(InhouseIntegration, commands.Cog):
     """Colas, partidas internas, MMR y clasificaciones de League of Legends."""
@@ -183,6 +219,12 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     async def _recovery_loop(self):
         await self.bot.wait_until_ready()
+        for guild in self.bot.guilds:
+            try:
+                for queue in await self._identity_call(self.queues.list_queues, guild.id):
+                    await self._refresh_inhouse_queue(guild, queue["id"])
+            except (QueueError, sqlite3.Error, discord.HTTPException):
+                log.warning("Could not restore inhouse queue panels in guild %s", guild.id)
         while True:
             try:
                 expired = await self._identity_call(self.queues.expire)
@@ -274,12 +316,12 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @commands.hybrid_group(name="inhouse")
     async def inhouse(self, ctx: commands.Context) -> None:
-        """Manage League of Legends inhouse games."""
+        """Consulta y juega partidas Inhouse de League of Legends."""
         if ctx.invoked_subcommand is None:
             guild = await self._require_guild(ctx)
             if guild is None:
                 return
-            queues = await self._identity_call(self.queues.list_queues, guild.id)
+            queues = [q for q in await self._identity_call(self.queues.list_queues, guild.id) if q["enabled"]]
             links = []
             for item in queues[:10]:
                 name = discord.utils.escape_markdown(item["name"])
@@ -294,13 +336,13 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @commands.group(name="inhouseset")
     async def inhouseset(self, ctx: commands.Context) -> None:
-        """Manage Inhouses configuration and moderation."""
+        """Administra la configuración y moderación de Inhouses."""
         if ctx.invoked_subcommand is None:
             await ctx.send_help()
 
     @inhouseset.command(name="setup")
     async def inhouse_setup(self, ctx: commands.Context, name: str, channel: Optional[discord.TextChannel] = None) -> None:
-        """Create a queue in the selected channel."""
+        """Crea una cola en el canal seleccionado."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -315,13 +357,44 @@ class Inhouses(InhouseIntegration, commands.Cog):
             log.exception("Could not create inhouse queue")
             await self._reply(ctx, _("Could not create the queue. Check permissions."))
 
-    @inhouse.command(name="list")
-    async def inhouse_list(self, ctx: commands.Context) -> None:
-        """List this server's queues."""
+    @inhouseset.command(name="delete")
+    async def inhouse_delete(self, ctx: commands.Context, queue_id: int) -> None:
+        """Elimina una cola tras solicitar confirmación."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
+        if not (ctx.author.guild_permissions.manage_guild or await self.bot.is_admin(ctx.author)):
+            await self._reply(ctx, _("Only admins can manage queues."))
+            return
+        try:
+            queue = await self._identity_call(self.queues.get_queue, guild.id, queue_id)
+        except QueueError:
+            await self._reply(ctx, _("Queue not found."))
+            return
+        name = discord.utils.escape_markdown(queue["name"])
+        await self._reply(ctx, f"¿Eliminar la cola #{queue_id} · {name}? Se conservará el historial competitivo.", view=DeleteQueueView(self, guild.id, queue_id, ctx.author.id), keep=True)
+
+    @inhouseset.command(name="list")
+    async def inhouse_admin_list(self, ctx: commands.Context) -> None:
+        """Muestra todas las colas y su estado."""
+        guild = await self._require_guild(ctx)
+        if guild is None:
+            return
+        if not (ctx.author.guild_permissions.manage_guild or await self.bot.is_admin(ctx.author)):
+            await self._reply(ctx, _("Only admins can manage queues."))
+            return
         queues = await self._identity_call(self.queues.list_queues, guild.id)
+        lines = [f"#{q['id']} · {discord.utils.escape_markdown(q['name'])} · <#{q['channel_id']}> · {'Abierta' if q['enabled'] else 'Cerrada'}" for q in queues]
+        for offset in range(0, max(1, len(lines)), 20):
+            await self._reply(ctx, embed=discord.Embed(title="Colas de Inhouses", description="\n".join(lines[offset:offset + 20]) or "No hay colas.", colour=COLOR_TEAM), keep=True)
+
+    @inhouse.command(name="list")
+    async def inhouse_list(self, ctx: commands.Context) -> None:
+        """Muestra las colas abiertas del servidor."""
+        guild = await self._require_guild(ctx)
+        if guild is None:
+            return
+        queues = [q for q in await self._identity_call(self.queues.list_queues, guild.id) if q["enabled"]]
         lines = []
         for item in queues[:25]:
             name = discord.utils.escape_markdown(item["name"])
@@ -334,7 +407,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
     @inhouse.command(name="join")
     async def inhouse_join(self, ctx: commands.Context, primary: str, queue_id: Optional[int] = None,
                            secondary: Optional[str] = None, fill: bool = False) -> None:
-        """Join a queue with a primary and optional secondary position."""
+        """Únete a una cola con posición principal y secundaria opcional."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -352,7 +425,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouse.command(name="leave")
     async def inhouse_leave(self, ctx: commands.Context, queue_id: Optional[int] = None) -> None:
-        """Leave a waiting queue."""
+        """Abandona una cola de espera."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -368,7 +441,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
     @inhouseset.command(name="manage")
     async def inhouse_manage(self, ctx: commands.Context, queue_id: int, enabled: Optional[bool] = None,
                              ready_seconds: Optional[int] = None, cancel_pending: bool = True) -> None:
-        """Open, close or configure a queue."""
+        """Abre, cierra o configura una cola."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -386,7 +459,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouse.command(name="duo_disband")
     async def inhouse_duo_disband(self, ctx: commands.Context, queue_id: Optional[int] = None) -> None:
-        """Leave your duo and continue waiting alone."""
+        """Abandona tu dúo y continúa esperando en solitario."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -401,7 +474,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouse.command(name="ready")
     async def inhouse_ready(self, ctx: commands.Context, reservation_id: int, accept: bool = True) -> None:
-        """Confirm or decline an inhouse ready check."""
+        """Confirma o rechaza una comprobación de disponibilidad."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -423,7 +496,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouseset.command(name="dequeue")
     async def inhouse_dequeue(self, ctx: commands.Context, queue_id: int, member: discord.Member) -> None:
-        """Staff: remove a waiting player from a queue."""
+        """Moderación: retira de una cola a un jugador en espera."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -439,7 +512,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouseset.command(name="suspend")
     async def inhouse_suspend(self, ctx: commands.Context, member: discord.Member, minutes: int, *, reason: str) -> None:
-        """Staff: temporarily suspend participation."""
+        """Moderación: suspende temporalmente la participación."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -457,7 +530,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouseset.command(name="unsuspend")
     async def inhouse_unsuspend(self, ctx: commands.Context, case_id: int, *, reason: str) -> None:
-        """Staff: revoke an active suspension."""
+        """Moderación: retira una suspensión activa."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -477,7 +550,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouse.command(name="lobby")
     async def inhouse_lobby(self, ctx: commands.Context, reservation_id: int) -> None:
-        """Recover a private inhouse lobby."""
+        """Recupera el lobby privado de una partida Inhouse."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -493,7 +566,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouse.command(name="history")
     async def inhouse_history(self, ctx: commands.Context) -> None:
-        """Show your inhouse match history."""
+        """Muestra tu historial de partidas Inhouse."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -512,7 +585,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouse.command(name="profile")
     async def inhouse_profile(self, ctx: commands.Context, member: Optional[discord.Member] = None, scope: int = 0, page: int = 1) -> None:
-        """Show a competitive profile and recent rating changes."""
+        """Muestra un perfil competitivo y sus cambios de MMR."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -535,7 +608,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouse.command(name="ranking")
     async def inhouse_ranking(self, ctx: commands.Context, page: int = 1, scope: int = 0) -> None:
-        """Show a page of the inhouse leaderboard."""
+        """Muestra una página de la clasificación Inhouse."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -543,7 +616,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouseset.command(name="ranking_post")
     async def inhouse_ranking_post(self, ctx: commands.Context, scope: int = 0, channel: Optional[discord.TextChannel] = None) -> None:
-        """Create a persistent, paginated leaderboard."""
+        """Publica una clasificación persistente y paginada."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -567,7 +640,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouseset.command(name="rating_scope")
     async def inhouse_rating_scope(self, ctx: commands.Context, queue_id: int, independent: bool) -> None:
-        """Choose global or independent ratings for future matches in a queue."""
+        """Elige el ámbito de MMR para las próximas partidas de una cola."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -583,7 +656,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouseset.command(name="ranking_remove")
     async def inhouse_ranking_remove(self, ctx: commands.Context, message_id: int) -> None:
-        """Stop maintaining a persistent leaderboard."""
+        """Deja de actualizar una clasificación persistente."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -607,7 +680,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
     async def inhouse_rating_config(self, ctx: commands.Context, scope: int, initial: float = 1000.0,
                                     k: float = 32.0, placement_k: float = 64.0, placement_games: int = 10,
                                     scale: float = 400.0) -> None:
-        """Set versioned rating rules for future matches."""
+        """Configura las reglas de MMR para futuras partidas."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -622,7 +695,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouse.command(name="active")
     async def inhouse_active(self, ctx: commands.Context) -> None:
-        """Find your active ready checks and recoverable lobbies."""
+        """Busca tus confirmaciones y lobbies activos."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -632,7 +705,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouseset.command(name="restore")
     async def inhouse_restore(self, ctx: commands.Context, queue_id: int) -> None:
-        """Staff: restore a deleted queue message."""
+        """Moderación: restaura el mensaje de una cola."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -648,7 +721,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouse.command(name="result")
     async def inhouse_result(self, ctx: commands.Context, winner: str) -> None:
-        """Propose the winning side in the current lobby."""
+        """Propón el equipo ganador de la partida actual."""
         await ctx.defer(ephemeral=True)
         try:
             reservation = await self._inhouse_lobby_match(ctx)
@@ -660,7 +733,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouse.command(name="decision")
     async def inhouse_decision(self, ctx: commands.Context, accept: bool) -> None:
-        """Confirm or dispute the current result."""
+        """Confirma o disputa el resultado actual."""
         await ctx.defer(ephemeral=True)
         try:
             reservation = await self._inhouse_lobby_match(ctx)
@@ -680,7 +753,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
     @inhouse.command(name="photo")
     async def inhouse_photo(self, ctx: commands.Context, url: Optional[str] = None,
                             attachment: Optional[discord.Attachment] = None) -> None:
-        """Attach a screenshot to the current inhouse match."""
+        """Adjunta una captura a la partida Inhouse actual."""
         await ctx.defer(ephemeral=True)
         try:
             reservation = await self._inhouse_lobby_match(ctx)
@@ -718,7 +791,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouseset.command(name="void")
     async def inhouse_void(self, ctx: commands.Context, game_id: int, *, reason: str) -> None:
-        """Staff: void an inhouse match."""
+        """Moderación: anula una partida Inhouse."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return
@@ -743,7 +816,7 @@ class Inhouses(InhouseIntegration, commands.Cog):
 
     @inhouseset.command(name="correct")
     async def inhouse_correct(self, ctx: commands.Context, game_id: int, winner: str, *, reason: str) -> None:
-        """Staff: resolve or correct an inhouse result."""
+        """Moderación: resuelve o corrige un resultado Inhouse."""
         guild = await self._require_guild(ctx)
         if guild is None:
             return

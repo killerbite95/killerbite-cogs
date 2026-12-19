@@ -11,6 +11,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Cannot delete a queue with active matches"
+msgstr "No puedes eliminar una cola con partidas activas"
+
 msgid "Add a member to your team (captain only)."
 msgstr "Añade un miembro a tu equipo (solo el capitán)."
 

@@ -150,7 +150,7 @@ class QueueStore:
             db.execute("CREATE TABLE IF NOT EXISTS inhouse_schema(version INTEGER NOT NULL)")
             row = db.execute("SELECT version FROM inhouse_schema").fetchone()
             version = row[0] if row else 0
-            if version > 4:
+            if version > 5:
                 raise QueueError("Queue schema is newer than this cog")
             if not version:
                 for sql in (
@@ -177,10 +177,14 @@ class QueueStore:
                 db.execute("ALTER TABLE inhouse_reservations ADD COLUMN rating_scope_id INTEGER")
                 db.execute("ALTER TABLE inhouse_reservations ADD COLUMN rating_rule_id INTEGER")
                 db.execute("UPDATE inhouse_schema SET version=4")
+                version = 4
+            if version == 4:
+                db.execute("ALTER TABLE inhouse_queues ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0 CHECK(deleted IN (0,1))")
+                db.execute("UPDATE inhouse_schema SET version=5")
 
     @staticmethod
     def _queue(db, guild_id, queue_id):
-        row = db.execute("SELECT * FROM inhouse_queues WHERE guild_id=? AND id=?", (guild_id, queue_id)).fetchone()
+        row = db.execute("SELECT * FROM inhouse_queues WHERE guild_id=? AND id=? AND deleted=0", (guild_id, queue_id)).fetchone()
         if not row:
             raise QueueError("Queue not found")
         return row
@@ -206,7 +210,7 @@ class QueueStore:
 
     def move_message(self, guild_id, queue_id, old_channel_id, old_message_id, channel_id, message_id, actor_id):
         with self.transaction() as db:
-            changed = db.execute("UPDATE inhouse_queues SET channel_id=?,message_id=? WHERE guild_id=? AND id=? AND channel_id=? AND message_id IS ?", (channel_id, message_id, guild_id, queue_id, old_channel_id, old_message_id))
+            changed = db.execute("UPDATE inhouse_queues SET channel_id=?,message_id=? WHERE guild_id=? AND id=? AND channel_id=? AND message_id IS ? AND deleted=0", (channel_id, message_id, guild_id, queue_id, old_channel_id, old_message_id))
             if not changed.rowcount:
                 raise QueueError("Queue changed during recovery; retry")
             db.execute("INSERT INTO moderation_actions(guild_id,actor_id,action,reason,created_at) VALUES(?,?,'queue_channel',?,?)", (guild_id, actor_id, json.dumps({"queue_id": queue_id, "channel_id": channel_id}), int(time.time())))
@@ -219,18 +223,18 @@ class QueueStore:
 
     def queue_by_message(self, guild_id, message_id):
         with self.transaction() as db:
-            row = db.execute("SELECT id FROM inhouse_queues WHERE guild_id=? AND message_id=?", (guild_id, message_id)).fetchone()
+            row = db.execute("SELECT id FROM inhouse_queues WHERE guild_id=? AND message_id=? AND deleted=0", (guild_id, message_id)).fetchone()
             return row[0] if row else None
 
     def list_queues(self, guild_id):
         with self.transaction() as db:
-            return [dict(row) for row in db.execute("SELECT * FROM inhouse_queues WHERE guild_id=? ORDER BY id", (guild_id,))]
+            return [dict(row) for row in db.execute("SELECT * FROM inhouse_queues WHERE guild_id=? AND deleted=0 ORDER BY id", (guild_id,))]
 
     def queues_ready_to_match(self):
         with self.transaction() as db:
             return [dict(row) for row in db.execute(
                 "SELECT q.guild_id,q.id FROM inhouse_queues q JOIN inhouse_entries e "
-                "ON e.guild_id=q.guild_id AND e.queue_id=q.id WHERE q.enabled=1 "
+                "ON e.guild_id=q.guild_id AND e.queue_id=q.id WHERE q.enabled=1 AND q.deleted=0 "
                 "GROUP BY q.guild_id,q.id HAVING COUNT(*)>=10")]
 
     def player_reservations(self, guild_id, user_id):
@@ -245,7 +249,7 @@ class QueueStore:
 
     def queue_by_channel(self, guild_id, channel_id):
         with self.transaction() as db:
-            rows = db.execute("SELECT id FROM inhouse_queues WHERE guild_id=? AND channel_id=?", (guild_id, channel_id)).fetchall()
+            rows = db.execute("SELECT id FROM inhouse_queues WHERE guild_id=? AND channel_id=? AND deleted=0", (guild_id, channel_id)).fetchall()
             if len(rows) != 1:
                 raise QueueError("Specify a queue ID when this channel has zero or multiple queues")
             return rows[0][0]
@@ -267,6 +271,23 @@ class QueueStore:
             if actor_id is not None:
                 db.execute("INSERT INTO moderation_actions(guild_id,actor_id,action,reason,created_at) VALUES(?,?,'queue_config',?,?)", (guild_id, actor_id, json.dumps({"queue_id": queue_id, "enabled": enabled, "ready_seconds": ready_seconds, "cancel_pending": cancel_pending}), int(time.time())))
             return cancelled
+
+    def delete_queue(self, guild_id, queue_id, actor_id):
+        """Retire a queue atomically without deleting competitive history."""
+        with self.transaction() as db:
+            queue = dict(self._queue(db, guild_id, queue_id))
+            active = db.execute("SELECT 1 FROM inhouse_reservations r JOIN match_games g ON g.guild_id=r.guild_id AND g.id=r.match_id WHERE r.guild_id=? AND r.queue_id=? AND g.status IN ('preparing','playing') LIMIT 1", (guild_id, queue_id)).fetchone()
+            if active:
+                raise QueueError("Cannot delete a queue with active matches")
+            ready = [dict(row) for row in db.execute("SELECT * FROM inhouse_reservations WHERE guild_id=? AND queue_id=? AND status='ready'", (guild_id, queue_id))]
+            invites = [dict(row) for row in db.execute("SELECT * FROM inhouse_duo_invites WHERE guild_id=? AND queue_id=? AND status='pending'", (guild_id, queue_id))]
+            for reservation in ready:
+                self._cancel_reservation(db, reservation)
+            db.execute("DELETE FROM inhouse_entries WHERE guild_id=? AND queue_id=?", (guild_id, queue_id))
+            db.execute("UPDATE inhouse_duo_invites SET status='expired' WHERE guild_id=? AND queue_id=? AND status='pending'", (guild_id, queue_id))
+            db.execute("UPDATE inhouse_queues SET enabled=0,deleted=1 WHERE guild_id=? AND id=?", (guild_id, queue_id))
+            db.execute("INSERT INTO moderation_actions(guild_id,actor_id,action,reason,created_at) VALUES(?,?,'queue_delete',?,?)", (guild_id, actor_id, str(queue_id), int(time.time())))
+            return {"queue": queue, "ready": ready, "invites": invites}
 
     def join(self, guild_id, queue_id, user_id, primary=None, secondary=None, fill=False, now=None):
         now = int(time.time()) if now is None else int(now)
@@ -313,6 +334,8 @@ class QueueStore:
         if inviter == invitee:
             raise QueueError("Choose another player")
         with self.transaction() as db:
+            if not self._queue(db, guild_id, queue_id)["enabled"]:
+                raise QueueError("Queue is closed")
             rows = db.execute("SELECT user_id,duo_id FROM inhouse_entries WHERE guild_id=? AND queue_id=? AND user_id IN (?,?)", (guild_id, queue_id, inviter, invitee)).fetchall()
             if len(rows) != 2 or any(row["duo_id"] for row in rows):
                 raise QueueError("Both players must be waiting without a duo")
@@ -325,6 +348,8 @@ class QueueStore:
             if not invite or invite["invitee"] != actor:
                 raise QueueError("Duo invitation is not available")
             if accept:
+                if not self._queue(db, guild_id, invite["queue_id"])["enabled"]:
+                    raise QueueError("Queue is closed")
                 rows = db.execute("SELECT user_id,duo_id FROM inhouse_entries WHERE guild_id=? AND queue_id=? AND user_id IN (?,?)", (guild_id, invite["queue_id"], invite["inviter"], actor)).fetchall()
                 if len(rows) != 2 or any(row["duo_id"] for row in rows):
                     raise QueueError("Both players must be waiting without a duo")

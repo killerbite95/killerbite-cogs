@@ -264,7 +264,7 @@ class InhouseIntegration:
                 return False
             try:
                 message = await channel.fetch_message(queue["message_id"])
-                await message.edit(embed=embed, view=QueueView(self))
+                await message.edit(embed=embed, view=QueueView(self, enabled=bool(queue["enabled"])))
                 return True
             except discord.HTTPException:
                 log.warning("Could not refresh inhouse queue %s", queue_id)
@@ -289,8 +289,8 @@ class InhouseIntegration:
         queue_id, message = None, None
         try:
             queue_id = await self._identity_call(self.queues.create_queue, guild.id, name, channel.id, seconds, test_mode, actor_id)
-            _, embed = await self._inhouse_queue_embed(guild.id, queue_id)
-            message = await channel.send(embed=embed, view=QueueView(self))
+            queue, embed = await self._inhouse_queue_embed(guild.id, queue_id)
+            message = await channel.send(embed=embed, view=QueueView(self, enabled=bool(queue["enabled"])))
             await self._identity_call(self.queues.set_message, guild.id, queue_id, message.id)
             return queue_id
         except (QueueError, sqlite3.Error, discord.HTTPException):
@@ -330,6 +330,46 @@ class InhouseIntegration:
                 failures.append(queue_id)
         return failures
 
+    async def _inhouse_delete_queue(self, guild, queue_id, actor_id):
+        async with self._inhouse_locks[(guild.id, queue_id)]:
+            data = await self._identity_call(self.queues.delete_queue, guild.id, queue_id, actor_id)
+            queue = data["queue"]
+            failures = []
+            channel = guild.get_channel(queue["channel_id"])
+            if queue["message_id"]:
+                try:
+                    if channel is None:
+                        raise QueueError("Queue channel not found")
+                    message = await channel.fetch_message(queue["message_id"])
+                    try:
+                        await message.delete()
+                    except discord.NotFound:
+                        pass
+                    except discord.HTTPException:
+                        await message.edit(content="Esta cola ha sido eliminada.", embed=None, view=None)
+                except discord.NotFound:
+                    pass
+                except (discord.HTTPException, QueueError):
+                    log.warning("Could not remove queue panel %s", queue_id)
+                    failures.append("panel")
+            for item in data["ready"] + data["invites"]:
+                message_id = item.get("notice_message_id")
+                channel_id = item.get("notice_channel_id") or queue["channel_id"]
+                if not message_id:
+                    continue
+                notice_channel = guild.get_channel(channel_id)
+                try:
+                    if notice_channel is None:
+                        raise QueueError("Notice channel not found")
+                    notice = await notice_channel.fetch_message(message_id)
+                    await notice.edit(view=None)
+                except discord.NotFound:
+                    pass
+                except (discord.HTTPException, QueueError):
+                    log.warning("Could not disable queue notice %s", message_id)
+                    failures.append("notice")
+            return failures
+
     async def _inhouse_restore_queue(self, guild, queue_id):
         message = None
         try:
@@ -337,7 +377,7 @@ class InhouseIntegration:
             channel = guild.get_channel(queue["channel_id"])
             if channel is None:
                 raise QueueError("Queue channel not found")
-            message = await channel.send(embed=embed, view=QueueView(self))
+            message = await channel.send(embed=embed, view=QueueView(self, enabled=bool(queue["enabled"])))
             await self._identity_call(self.queues.set_message, guild.id, queue_id, message.id)
             return message.id
         except (QueueError, sqlite3.Error, discord.HTTPException):
@@ -350,7 +390,7 @@ class InhouseIntegration:
 
     async def _inhouse_move_queue(self, guild, queue_id, target, actor_id):
         queue, embed = await self._inhouse_queue_embed(guild.id, queue_id)
-        message = await target.send(embed=embed, view=QueueView(self))
+        message = await target.send(embed=embed, view=QueueView(self, enabled=bool(queue["enabled"])))
         try:
             await self._identity_call(self.queues.move_message, guild.id, queue_id, queue["channel_id"], queue["message_id"], target.id, message.id, actor_id)
         except (QueueError, sqlite3.Error):
@@ -376,6 +416,14 @@ class InhouseIntegration:
         queue_id = await self._identity_call(self.queues.queue_by_message, interaction.guild.id, interaction.message.id)
         if not queue_id:
             await interaction.followup.send(_("Queue not found."), ephemeral=True)
+            return
+        try:
+            queue = await self._identity_call(self.queues.get_queue, interaction.guild.id, queue_id)
+        except (QueueError, sqlite3.Error):
+            await interaction.followup.send(_("Queue not found."), ephemeral=True)
+            return
+        if not queue["enabled"]:
+            await interaction.followup.send(_("Queue is closed"), ephemeral=True)
             return
         await interaction.followup.send(_("Choose your positions, then join."), view=PreferenceView(self, queue_id, interaction.user.id), ephemeral=True)
 
@@ -404,6 +452,14 @@ class InhouseIntegration:
         queue_id = await self._identity_call(self.queues.queue_by_message, interaction.guild.id, interaction.message.id)
         if not queue_id:
             await interaction.followup.send(_("Queue not found."), ephemeral=True)
+            return
+        try:
+            queue = await self._identity_call(self.queues.get_queue, interaction.guild.id, queue_id)
+        except (QueueError, sqlite3.Error):
+            await interaction.followup.send(_("Queue not found."), ephemeral=True)
+            return
+        if not queue["enabled"]:
+            await interaction.followup.send(_("Queue is closed"), ephemeral=True)
             return
         await interaction.followup.send(_("Choose a player already waiting in this queue."), view=DuoSelectView(self, queue_id, interaction.user.id), ephemeral=True)
 

@@ -129,6 +129,236 @@ class CogTests(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn('scrims_enabled', [r[1] for r in db.execute('PRAGMA table_info(arencup_config)')])
         self.assertFalse([name for name in names if name.startswith('training_')])
 
+    async def test_queue_deletion_cleans_waiting_state_and_preserves_audit(self):
+        import sqlite3
+        from contextlib import closing
+        await self.package.setup(self.bot)
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        self.cog.queues.join(1, q, 101, 'top')
+        self.cog.queues.join(1, q, 102, 'mid')
+        invite = self.cog.queues.invite(1, q, 101, 102)
+        self.cog.queues.delete_queue(1, q, 99)
+        self.assertEqual(self.cog.queues.list_queues(1), [])
+        with closing(sqlite3.connect(self.cog.identity.path)) as db:
+            self.assertEqual(db.execute('SELECT deleted,enabled FROM inhouse_queues WHERE id=?', (q,)).fetchone(), (1, 0))
+            self.assertEqual(db.execute('SELECT count(*) FROM inhouse_entries').fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT status FROM inhouse_duo_invites WHERE id=?', (invite,)).fetchone()[0], 'expired')
+            self.assertEqual(db.execute("SELECT count(*) FROM moderation_actions WHERE action='queue_delete'").fetchone()[0], 1)
+        with self.assertRaises(Exception):
+            self.cog.queues.join(1, q, 103, 'top')
+        self.cog.queues.initialize()
+        self.assertEqual(self.cog.queues.list_queues(1), [])
+
+    async def test_deletion_refuses_active_match_and_preserves_result_afterwards(self):
+        await self.package.setup(self.bot)
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        for i, lane in enumerate(('top','jungle','mid','adc','support') * 2):
+            self.cog.queues.join(1, q, 100+i, lane, now=10+i)
+        reservation = self.cog.queues.reserve(1, q, now=50)
+        players = self.cog.queues.get_reservation(1, reservation)['players']
+        for player in players:
+            result = self.cog.queues.ready(1, reservation, player['user_id'], True, now=51)
+        game = result['match_id']
+        with self.assertRaisesRegex(Exception, 'active matches'):
+            self.cog.queues.delete_queue(1, q, 99)
+        a = next(p['user_id'] for p in players if p['side'] == 'a')
+        b = next(p['user_id'] for p in players if p['side'] == 'b')
+        event = self.cog.matches.report(1, game, a, 'a', now=60)
+        self.cog.matches.respond(1, game, b, event, True, now=61)
+        before = self.cog.ratings.profile(1, a, 0, 0)
+        self.cog.queues.delete_queue(1, q, 99)
+        self.assertEqual(self.cog.matches.get_match(1, game)['winner'], 'a')
+        self.assertEqual(self.cog.ratings.profile(1, a, 0, 0), before)
+
+    async def test_closed_queue_buttons_and_backend(self):
+        await self.package.setup(self.bot)
+        from inhouses_lol.inhouse_ui import QueueView
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        self.cog.queues.join(1, q, 101, 'top')
+        self.cog.queues.join(1, q, 102, 'mid')
+        self.cog.queues.configure(1, q, False)
+        view = QueueView(self.cog, enabled=False)
+        self.assertTrue(view.join.disabled and view.duo.disabled)
+        self.assertFalse(view.leave.disabled or view.disband.disabled)
+        with self.assertRaisesRegex(Exception, 'closed'):
+            self.cog.queues.invite(1, q, 101, 102)
+        self.cog.queues.leave(1, q, 101)
+        self.cog.queues.configure(1, q, True)
+        view = QueueView(self.cog, enabled=True)
+        self.assertFalse(view.join.disabled or view.duo.disabled)
+
+    async def test_delete_discord_failures_do_not_undo_database(self):
+        await self.package.setup(self.bot)
+        import discord
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        self.cog.queues.set_message(1, q, 123)
+        message = SimpleNamespace(delete=AsyncMock(side_effect=discord.HTTPException()), edit=AsyncMock(side_effect=discord.HTTPException()))
+        channel = SimpleNamespace(fetch_message=AsyncMock(return_value=message))
+        guild = SimpleNamespace(id=1, get_channel=lambda _: channel)
+        failures = await self.cog._inhouse_delete_queue(guild, q, 99)
+        self.assertEqual(failures, ['panel'])
+        self.assertEqual(self.cog.queues.list_queues(1), [])
+        message.edit.assert_awaited_once()
+
+    async def test_delete_panel_success_and_edit_fallback(self):
+        await self.package.setup(self.bot)
+        import discord
+        for fail_delete in (False, True):
+            q = self.cog.queues.create_queue(1, 'Queue', 10)
+            self.cog.queues.set_message(1, q, 123)
+            message = SimpleNamespace(delete=AsyncMock(side_effect=discord.HTTPException() if fail_delete else None), edit=AsyncMock())
+            channel = SimpleNamespace(fetch_message=AsyncMock(return_value=message))
+            guild = SimpleNamespace(id=1, get_channel=lambda _: channel)
+            self.assertEqual(await self.cog._inhouse_delete_queue(guild, q, 99), [])
+            message.delete.assert_awaited_once()
+            self.assertEqual(message.edit.await_count, int(fail_delete))
+
+    async def test_player_and_admin_lists_show_correct_queues(self):
+        await self.package.setup(self.bot)
+        import discord
+        opened = self.cog.queues.create_queue(1, 'OpenQueue', 10)
+        closed = self.cog.queues.create_queue(1, 'ClosedQueue', 11)
+        removed = self.cog.queues.create_queue(1, 'DeletedQueue', 12)
+        self.cog.queues.configure(1, closed, False)
+        self.cog.queues.delete_queue(1, removed, 99)
+        self.cog._reply = AsyncMock()
+        guild = SimpleNamespace(id=1)
+        ctx = SimpleNamespace(guild=guild, author=SimpleNamespace(id=99, guild_permissions=SimpleNamespace(manage_guild=True)))
+        with patch.object(discord, 'Embed', side_effect=lambda **kw: SimpleNamespace(**kw)):
+            await self.cog.inhouse_list(ctx)
+            description = self.cog._reply.await_args.kwargs['embed'].description
+            self.assertIn('OpenQueue', description)
+            self.assertNotIn('ClosedQueue', description)
+            await self.cog.inhouse_admin_list(ctx)
+            description = self.cog._reply.await_args.kwargs['embed'].description
+            self.assertIn('OpenQueue', description)
+            self.assertIn('ClosedQueue', description)
+            self.assertNotIn('DeletedQueue', description)
+
+    async def test_delete_cancels_ready_and_releases_players(self):
+        import sqlite3
+        from contextlib import closing
+        await self.package.setup(self.bot)
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        for i, lane in enumerate(('top','jungle','mid','adc','support') * 2):
+            self.cog.queues.join(1, q, 100+i, lane, now=10+i)
+        reservation = self.cog.queues.reserve(1, q, now=50)
+        player = self.cog.queues.get_reservation(1, reservation)['players'][0]['user_id']
+        self.cog.queues.ready(1, reservation, player, True, now=51)
+        self.cog.queues.delete_queue(1, q, 99)
+        self.assertEqual(self.cog.queues.get_reservation(1, reservation)['status'], 'cancelled')
+        with closing(sqlite3.connect(self.cog.identity.path)) as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM inhouse_active_players').fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT count(*) FROM inhouse_entries').fetchone()[0], 0)
+
+    async def test_confirmation_rechecks_permissions_and_owner(self):
+        await self.package.setup(self.bot)
+        from inhouses_lol.inhouses import DeleteQueueView
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        self.bot.is_admin = AsyncMock(return_value=False)
+        view = DeleteQueueView(self.cog, 1, q, 99)
+        interaction = SimpleNamespace(guild=SimpleNamespace(id=1),
+                                      user=SimpleNamespace(id=99, guild_permissions=SimpleNamespace(manage_guild=False)),
+                                      response=SimpleNamespace(send_message=AsyncMock(), defer=AsyncMock()),
+                                      followup=SimpleNamespace(send=AsyncMock()))
+        await type(view).confirm(view, interaction, None)
+        interaction.response.send_message.assert_awaited_once()
+        self.assertEqual(len(self.cog.queues.list_queues(1)), 1)
+
+    async def test_delete_command_denies_non_admin_before_confirmation(self):
+        await self.package.setup(self.bot)
+        self.bot.is_admin = AsyncMock(return_value=False)
+        self.cog._reply = AsyncMock()
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        ctx = SimpleNamespace(guild=SimpleNamespace(id=1), author=SimpleNamespace(id=99, guild_permissions=SimpleNamespace(manage_guild=False)))
+        await self.cog.inhouse_delete(ctx, q)
+        self.cog._reply.assert_awaited_once()
+        self.assertNotIn('view', self.cog._reply.await_args.kwargs)
+        self.assertEqual(len(self.cog.queues.list_queues(1)), 1)
+
+    async def test_upgrade_v4_adds_soft_delete_without_losing_queues(self):
+        import sqlite3
+        from contextlib import closing
+        await self.package.setup(self.bot)
+        q = self.cog.queues.create_queue(1, 'Existing', 10)
+        with closing(sqlite3.connect(self.cog.identity.path)) as db:
+            db.execute('ALTER TABLE inhouse_queues DROP COLUMN deleted')
+            db.execute('UPDATE inhouse_schema SET version=4')
+            db.commit()
+        self.cog.queues.initialize()
+        self.assertEqual(self.cog.queues.get_queue(1, q)['deleted'], 0)
+        self.cog.queues.initialize()
+
+    async def test_refresh_updates_button_state_and_reports_failure(self):
+        await self.package.setup(self.bot)
+        import discord
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        self.cog.queues.set_message(1, q, 123)
+        self.cog.queues.configure(1, q, False)
+        message = SimpleNamespace(edit=AsyncMock())
+        channel = SimpleNamespace(fetch_message=AsyncMock(return_value=message))
+        guild = SimpleNamespace(id=1, get_channel=lambda _: channel)
+        self.assertTrue(await self.cog._refresh_inhouse_queue(guild, q))
+        self.assertTrue(message.edit.await_args.kwargs['view'].join.disabled)
+        self.cog.queues.configure(1, q, True)
+        self.assertTrue(await self.cog._refresh_inhouse_queue(guild, q))
+        self.assertFalse(message.edit.await_args.kwargs['view'].join.disabled)
+        message.edit.side_effect = discord.HTTPException()
+        self.assertFalse(await self.cog._refresh_inhouse_queue(guild, q))
+
+    async def test_queue_delete_and_join_are_serialized(self):
+        import threading
+        await self.package.setup(self.bot)
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        barrier = threading.Barrier(2)
+        def join():
+            barrier.wait()
+            try:
+                self.cog.queues.join(1, q, 101, 'top')
+            except Exception:
+                pass
+        def delete():
+            barrier.wait()
+            self.cog.queues.delete_queue(1, q, 99)
+        await asyncio.gather(asyncio.to_thread(join), asyncio.to_thread(delete))
+        self.assertEqual(self.cog.queues.list_queues(1), [])
+        import sqlite3
+        from contextlib import closing
+        with closing(sqlite3.connect(self.cog.identity.path)) as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM inhouse_entries WHERE queue_id=?', (q,)).fetchone()[0], 0)
+
+    async def test_delete_racing_last_ready_never_orphans_a_match(self):
+        import threading
+        await self.package.setup(self.bot)
+        q = self.cog.queues.create_queue(1, 'Queue', 10)
+        for i, lane in enumerate(('top','jungle','mid','adc','support') * 2):
+            self.cog.queues.join(1, q, 100+i, lane, now=10+i)
+        reservation = self.cog.queues.reserve(1, q, now=50)
+        players = self.cog.queues.get_reservation(1, reservation)['players']
+        for player in players[:-1]:
+            self.cog.queues.ready(1, reservation, player['user_id'], True, now=51)
+        barrier = threading.Barrier(2)
+        def finish():
+            barrier.wait()
+            try:
+                self.cog.queues.ready(1, reservation, players[-1]['user_id'], True, now=52)
+            except Exception:
+                pass
+        def delete():
+            barrier.wait()
+            try:
+                self.cog.queues.delete_queue(1, q, 99)
+            except Exception:
+                pass
+        await asyncio.gather(asyncio.to_thread(finish), asyncio.to_thread(delete))
+        current = self.cog.queues.get_reservation(1, reservation)
+        if current['status'] == 'started':
+            self.assertEqual(self.cog.matches.get_match(1, current['match_id'])['status'], 'playing')
+            self.assertEqual(len(self.cog.queues.list_queues(1)), 1)
+        else:
+            self.assertEqual(current['status'], 'cancelled')
+            self.assertEqual(self.cog.queues.list_queues(1), [])
+
     async def test_deferred_reply_uses_only_present_keyword_arguments(self):
         await self.package.setup(self.bot)
         calls = []
